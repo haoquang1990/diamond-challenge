@@ -202,16 +202,17 @@ export function TodayScreen({
       <header className="screen__header today-header">
         <h1 className="screen__title">{STRINGS.todayTitle}</h1>
         <div className="today-header__actions">
-          {onOpenSettings !== undefined && (
-            <button type="button" className="reminder-button reminder-button--icon" onClick={onOpenSettings} aria-label={STRINGS.reminderButtonLabel} title={STRINGS.reminderButton}>
-              <GearIcon />
-            </button>
-          )}
           {state.kind === 'ready' && (
             <p className={streak > 0 ? 'streak-chip streak-chip--active' : 'streak-chip'} aria-label={streakLabel(streak)}>
               <FlameIcon />
               <span className="streak-chip__count">{streak}</span>
             </p>
+          )}
+          {/* 2026-11-28: the settings button sits at the far right. */}
+          {onOpenSettings !== undefined && (
+            <button type="button" className="reminder-button reminder-button--icon" onClick={onOpenSettings} aria-label={STRINGS.reminderButtonLabel} title={STRINGS.reminderButton}>
+              <GearIcon />
+            </button>
           )}
         </div>
       </header>
