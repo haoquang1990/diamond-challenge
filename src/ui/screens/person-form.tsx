@@ -17,8 +17,11 @@ import {
 } from '../../domain/people';
 import type { PeopleConfig, Person, PersonPhone, PersonTaskDef } from '../../domain/people';
 import { CONTACT_STALE_DAYS, COUNTRY_CODES, NOTE_AUTOSAVE_MS, PEOPLE_CONFIG, PERSON_TASKS } from '../people-config';
-import { ADD_NAME_ID, activityInstant, buildNoteChangeEvent, buildOwnerChange, buildPersonHistory, personAddedAt, calendarDaysSince, countDoneTasks, createNoteAutosave, duplicateCodeNames, findDuplicateCodes, findPeopleWithCode, accountPhoneDiffers, formatPhone, phoneProblemText, splitE164, summarizeHistory, summaryCounts, toLocalInputValue } from '../people-helpers';
-import type { HistoryEntry, NoteAutosave, NoteSaveState, OwnerChoice } from '../people-helpers';
+import { ADD_NAME_ID, activityInstant, contactLinks, shouldSuggestContact, buildNoteChangeEvent, buildOwnerChange, buildPersonHistory, personAddedAt, calendarDaysSince, countDoneTasks, createNoteAutosave, duplicateCodeNames, findDuplicateCodes, findPeopleWithCode, accountPhoneDiffers, formatPhone, phoneProblemText, splitE164, summarizeHistory, summaryCounts, toLocalInputValue } from '../people-helpers';
+import type { ContactTap, HistoryEntry, NoteAutosave, NoteSaveState, OwnerChoice } from '../people-helpers';
+
+/** Task id of "Liên hệ" (story 075 suggestion). */
+const CONTACT_TASK_ID = 'contact';
 import {
   STRINGS,
   activityTimeTooOldLabel,
@@ -117,6 +120,21 @@ export function Dialog({ title, onClose, children, variant }: DialogProps) {
         {children}
       </div>
     </div>
+  );
+}
+
+/** Icons of the Gọi / Nhắn tin / Zalo buttons (story 075). */
+function ContactIcon({ kind }: { readonly kind: 'call' | 'sms' | 'zalo' }) {
+  if (kind === 'zalo')
+    return (
+      <span className="contact-action__zalo" aria-hidden="true">
+        Z
+      </span>
+    );
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      {kind === 'call' ? <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" /> : <path d="M4 5h16v11H8l-4 4z" />}
+    </svg>
   );
 }
 
@@ -660,6 +678,20 @@ export function PersonDetail({ eventStore, person, people, events, activityTypes
   const duplicate = name.trim() !== '' && findDuplicateNames(people, name, person.personId).duplicate;
   const sameCode = findDuplicateCodes(people).get(person.personId);
   const tasks = pendingTasks(person, config);
+  // Story 075: Gọi / Nhắn tin / Zalo, then a suggestion (never an automatic log) to record a Liên hệ.
+  const links = contactLinks(person.phone);
+  const contactTask = tasks.find((t) => t.id === CONTACT_TASK_ID);
+  const [contactTap, setContactTap] = useState<(ContactTap & { readonly via: string }) | null>(null);
+  const [suggestOpen, setSuggestOpen] = useState(false);
+  useEffect(() => {
+    if (contactTap === null) return undefined;
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') setContactTap((t) => (t === null ? t : { ...t, left: true }));
+      else if (shouldSuggestContact(contactTap, Date.now())) setSuggestOpen(true);
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, [contactTap]);
   const history = buildPersonHistory(events, person.personId, config, [...PERSON_TASKS, ...activityTypes]);
   const doneCounts = countDoneTasks(history);
   const summary = summarizeHistory(history, new Date());
@@ -842,6 +874,31 @@ export function PersonDetail({ eventStore, person, people, events, activityTypes
             STRINGS.personCodeNone
           )}
         </p>
+        {links !== null && (
+          <div className="contact-actions">
+            {(
+              [
+                { key: 'call', href: links.tel, label: STRINGS.contactCall, via: STRINGS.contactViaCall },
+                { key: 'sms', href: links.sms, label: STRINGS.contactSms, via: STRINGS.contactViaSms },
+                { key: 'zalo', href: links.zalo, label: STRINGS.contactZalo, via: STRINGS.contactViaZalo },
+              ] as const
+            ).map((a) => (
+              <a
+                key={a.key}
+                href={a.href}
+                {...(a.key === 'zalo' ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                className={`contact-action contact-action--${a.key}`}
+                onClick={() => {
+                  setSuggestOpen(false);
+                  setContactTap({ at: Date.now(), left: false, via: a.via });
+                }}
+              >
+                <ContactIcon kind={a.key} />
+                <span>{a.label}</span>
+              </a>
+            ))}
+          </div>
+        )}
         {(person.phones ?? []).length > 0 && (
           <p className="screen__prompt">
             {STRINGS.dupOtherPhones}: <strong>{(person.phones ?? []).map((p) => formatPhone(p)).join(', ')}</strong>
@@ -1150,6 +1207,32 @@ export function PersonDetail({ eventStore, person, people, events, activityTypes
                 {STRINGS.personEditSave}
               </button>
             </div>
+          </div>
+        </Dialog>
+      )}
+
+      {suggestOpen && contactTap !== null && (
+        <Dialog title={STRINGS.contactSuggestTitle(person.name)} onClose={() => { setSuggestOpen(false); setContactTap(null); }} variant="sheet">
+          <p className="popup__body">{STRINGS.contactSuggestBody(contactTap.via, new Date(contactTap.at).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }))}</p>
+          <div className="button-row popup__actions">
+            <button type="button" className="button button--secondary" onClick={() => { setSuggestOpen(false); setContactTap(null); }}>
+              {STRINGS.contactSuggestNo}
+            </button>
+            <button
+              type="button"
+              className="button button--primary"
+              disabled={contactTask === undefined || busy}
+              onClick={() => {
+                setSuggestOpen(false);
+                setContactTap(null);
+                if (contactTask !== undefined) {
+                  setError(null);
+                  setActiveTask(contactTask);
+                }
+              }}
+            >
+              {STRINGS.contactSuggestLog}
+            </button>
           </div>
         </Dialog>
       )}

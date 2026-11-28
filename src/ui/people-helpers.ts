@@ -1,3 +1,4 @@
+import gameConfig from '../config/game-config.json';
 /** Pure helpers for the Làm tab (person list): filters, name search, legacy activities, history. */
 import type { HouseholdMember } from '../data/contact-sync';
 import { STRINGS } from './strings';
@@ -667,4 +668,38 @@ export function codeChangeFor(person: Pick<Person, 'amwayCode'>, changes: Readon
   if (code === null) return null;
   const next = changes.get(code);
   return next !== undefined && next !== code ? next : null;
+}
+
+/** Links of the Gọi / Nhắn tin / Zalo buttons (story 075). */
+export interface ContactLinks {
+  readonly tel: string;
+  readonly sms: string;
+  readonly zalo: string;
+}
+
+/**
+ * Gọi / Nhắn tin / Zalo links of a phone, or null without a number. A Vietnamese number opens Zalo
+ * as 0xxxxxxxxx; any other as its international digits. Pure.
+ */
+export function contactLinks(phone: PersonPhone | null | undefined): ContactLinks | null {
+  if (phone == null) return null;
+  const national = phone.number.replace(/\D/g, '').replace(/^0+/, '');
+  if (national === '') return null;
+  const e164 = `${phone.country}${national}`;
+  const zalo = phone.country === '+84' ? `0${national}` : e164.replace(/\D/g, '');
+  return { tel: `tel:${e164}`, sms: `sms:${e164}`, zalo: `https://zalo.me/${zalo}` };
+}
+
+/** A tap on Gọi / Nhắn tin / Zalo: when, and whether the app was left since. */
+export interface ContactTap {
+  readonly at: number;
+  readonly left: boolean;
+}
+
+/**
+ * Story 075: suggest logging a Liên hệ when I left the app after the tap and came back within
+ * `contactSuggest.maxMinutes`. Pure.
+ */
+export function shouldSuggestContact(tap: ContactTap | null, nowMs: number, maxMinutes: number = gameConfig.contactSuggest.maxMinutes): boolean {
+  return tap !== null && tap.left && nowMs - tap.at <= maxMinutes * 60_000;
 }
