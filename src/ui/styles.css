@@ -1402,3 +1402,6 @@ body.dialog-open { overflow: hidden; }
 .contact-action svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .contact-action--zalo { color: #0068ff; }
 .contact-action__zalo { display: grid; place-items: center; width: 20px; height: 18px; border-radius: 5px; background: #0068ff; color: #fff; font-size: 0.6rem; font-weight: 900; }
+.nhom-row__name { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.nhom-row__name-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nhom-heart { flex: none; color: #ff4b4b; font-size: 0.95rem; line-height: 1; }

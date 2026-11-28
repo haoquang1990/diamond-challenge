@@ -200,9 +200,17 @@ export function PersonRow({ person, name, reason, onCheer, disabled, showTag = t
     <div className="nhom-row">
       <Avatar person={person} name={name} ok={false} />
       <span className="nhom-row__who">
-        <b>{name}</b>
+        <b className="nhom-row__name">
+          <span className="nhom-row__name-text">{name}</span>
+          {/* 2026-11-28: my spouse gets a heart after the name instead of a "Vợ/chồng" tag. */}
+          {person.relation === 'spouse' && (
+            <span className="nhom-heart" role="img" aria-label={STRINGS.nhomTagSpouse}>
+              ♥
+            </span>
+          )}
+        </b>
         <small>
-          {showTag && <span className="nhom-tag">{TAGS[person.relation]}</span>}
+          {showTag && person.relation !== 'spouse' && <span className="nhom-tag">{TAGS[person.relation]}</span>}
           {met !== undefined && (
             <span className={met ? 'goal-dot goal-dot--ok' : 'goal-dot'} role="img" aria-label={met ? STRINGS.nhomMetToday : STRINGS.nhomNotMetShort}>
               {met ? '✓' : ''}
@@ -264,7 +272,16 @@ export function NhomCardBody(props: NhomProps & { readonly onAddFriend: () => vo
             <span className="nhom-label__xp">{STRINGS.nhomXpEach(CHEER_XP.xp)}</span>
           </p>
           {s.needs.map((p) => (
-            <PersonRow key={p.userId} person={p} name={n.nameOf(p)} reason={reason(p)} onCheer={() => n.open(p)} disabled={n.busy || !navigator.onLine} />
+            <PersonRow
+              key={p.userId}
+              person={p}
+              name={n.nameOf(p)}
+              reason={reason(p)}
+              // 2026-11-28: the goal ring shows here too (empty: not met yet today).
+              met={p.streak === null ? undefined : metToday(p, n.today)}
+              onCheer={() => n.open(p)}
+              disabled={n.busy || !navigator.onLine}
+            />
           ))}
           <p className="nhom-note">{STRINGS.nhomXpLimit(CHEER_XP.maxPerDay)}</p>
         </>
