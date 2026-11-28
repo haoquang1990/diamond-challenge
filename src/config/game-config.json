@@ -6,6 +6,7 @@
   "pushPrompt": { "snoozeDays": 3, "doneShowMs": 5000 },
   "cheerXp": { "xp": 5, "maxPerDay": 3 },
   "cheerPicker": { "batchSize": 5 },
+  "contactSuggest": { "maxMinutes": 120 },
   "nhomCard": { "needsShown": 3, "avatarsShown": 5 },
   "reminder": {
     "defaultTime": "20:00",

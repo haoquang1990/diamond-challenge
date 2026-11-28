@@ -1,0 +1,5 @@
+Reviewed-Content-Hash: src/ui/people-helpers.ts 189c5487bd001f657af43e1f47357180ba9f0d11
+Reviewed-Content-Hash: src/ui/screens/person-form.tsx ff11a0c75aa6605a92faa3f9c3d13e2dd0c7cd02
+Reviewed-Content-Hash: src/ui/strings.ts 0e7e47c28a7f222f72eb0e7568072127b2138c96
+Reviewed-Content-Hash: src/ui/styles.css 19cb838890da42f447f3d688a39e569c121fc70f
+Reviewed-Content-Hash: src/config/game-config.json 8f85a4b581fa64f01ba6d76f85ea0fda52bdbd56
