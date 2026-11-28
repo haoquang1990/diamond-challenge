@@ -69,6 +69,14 @@ export function metToday(p: NhomPerson, today: string): boolean {
   return p.goalToday && p.statsDay === today;
 }
 
+/**
+ * ⏳ "sắp mất chuỗi" (2026-11-28): a streak of 1+ day, today's goal not met yet, and the local
+ * hour is `fromHour` or later. Pure.
+ */
+export function streakAtRisk(p: NhomPerson, today: string, localHour: number, fromHour: number): boolean {
+  return (p.streak ?? 0) > 0 && !metToday(p, today) && localHour >= fromHour;
+}
+
 /** A row of "Chưa đạt hôm nay". */
 export interface NhomNeed extends NhomPerson {
   /** Whole days since last seen, when 2 or more. */

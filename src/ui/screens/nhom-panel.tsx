@@ -4,7 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import gameConfig from '../../config/game-config.json';
 import type { EventStore } from '../../data/event-store';
 import { CHEER_MAX_LENGTH, cheerBatch, cleanCheerMessage, notifyCheer, parseGroupConfig, sendCheer } from '../../data/group-service';
-import { loadNhomPeople, metToday, nhomSummary, weeklyRanking } from '../../data/nhom-service';
+import { loadNhomPeople, metToday, nhomSummary, streakAtRisk, weeklyRanking } from '../../data/nhom-service';
 import type { NhomPerson, NhomRelation } from '../../data/nhom-service';
 import { CHEER_XP, buildCheerXpEvent } from '../../domain/cheer-xp';
 import { derivePeople } from '../../domain/people';
@@ -112,7 +112,9 @@ export function useNhom({ clientPromise, accountId, eventStore, memberIds, onXp,
   return { people, nameOf, picker, notice, busy, open: (p: NhomPerson) => {
     setNotice(null);
     setPicking(p);
-  }, refresh: () => setReloadKey((k) => k + 1), today: localDayKey(now()), now, ranking: people === null ? null : weeklyRanking(people, myXpWeek, weekStartKey(now(), timeZone)), weekStart: weekStartKey(now(), timeZone) };
+  }, refresh: () => setReloadKey((k) => k + 1), today: localDayKey(now()), now,
+  /** ⏳ for this person now (from `nhomCard.streakRiskFromHour`, local time). */
+  atRisk: (p: NhomPerson) => streakAtRisk(p, localDayKey(now()), localHour(now(), timeZone), CARD.streakRiskFromHour), ranking: people === null ? null : weeklyRanking(people, myXpWeek, weekStartKey(now(), timeZone)), weekStart: weekStartKey(now(), timeZone) };
 }
 
 /** "Gửi lời cổ vũ": a standard line or my own words. */
@@ -168,55 +170,63 @@ function CheerPicker({ name, busy, error, onSend, onCancel }: { readonly name: s
   );
 }
 
-/** Initial for the round avatar: the last word of the name. */
-function initial(name: string): string {
-  return name.trim().split(/\s+/).pop()?.charAt(0).toUpperCase() ?? '?';
-}
-
-/** Round avatar coloured by relation; a green ring when today's goal is met. */
-function Avatar({ person, name, ok }: { readonly person: NhomPerson; readonly name: string; readonly ok: boolean }) {
-  return (
-    <span className={`nhom-avatar nhom-avatar--${person.relation}${ok ? ' nhom-avatar--ok' : ''}`} aria-hidden="true">
-      {initial(name)}
-    </span>
-  );
+/** The hour (0–23) of `now` in `timeZone`. */
+function localHour(now: Date, timeZone: string): number {
+  return Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone }).format(now)) % 24;
 }
 
 const TAGS: Record<NhomRelation, string> = { spouse: STRINGS.nhomTagSpouse, upline: STRINGS.nhomTagUpline, downline: STRINGS.nhomTagDownline, friend: STRINGS.nhomTagFriend };
 
-/** One person: avatar, name, tag + streak + why, and 👏 (✓ once cheered). */
-export function PersonRow({ person, name, reason, onCheer, disabled, showTag = true, extra, met }: {
+/**
+ * One person: name with ♥ (vợ/chồng), ✨ (tuyến trên) or ① (F1) after it (bạn bè: none), the goal
+ * ring, 🔥 streak with ⏳ when about to lose it, why, and 👏 (✓ once cheered).
+ */
+export function PersonRow({ person, name, reason, onCheer, disabled, extra, met, risk = false }: {
   readonly person: NhomPerson;
   readonly name: string;
   readonly reason: string | null;
   readonly onCheer: () => void;
   readonly disabled: boolean;
-  readonly showTag?: boolean;
   readonly extra?: string | null;
   /** Page rows: a green ✓ when today's goal is met (an empty ring when not). */
   readonly met?: boolean;
+  /** ⏳ after 🔥: the streak is about to be lost tonight. */
+  readonly risk?: boolean;
 }) {
   return (
     <div className="nhom-row">
-      <Avatar person={person} name={name} ok={false} />
       <span className="nhom-row__who">
         <b className="nhom-row__name">
           <span className="nhom-row__name-text">{name}</span>
           {/* 2026-11-28: my spouse gets a heart after the name instead of a "Vợ/chồng" tag. */}
           {person.relation === 'spouse' && (
-            <span className="nhom-heart" role="img" aria-label={STRINGS.nhomTagSpouse}>
+            <span className="nhom-heart" role="img" aria-label={TAGS.spouse}>
               ♥
+            </span>
+          )}
+          {person.relation === 'upline' && (
+            <span className="nhom-upline" role="img" aria-label={TAGS.upline}>
+              ✨
+            </span>
+          )}
+          {person.relation === 'downline' && (
+            <span className="nhom-f1" role="img" aria-label={TAGS.downline}>
+              1
             </span>
           )}
         </b>
         <small>
-          {showTag && person.relation !== 'spouse' && <span className="nhom-tag">{TAGS[person.relation]}</span>}
           {met !== undefined && (
             <span className={met ? 'goal-dot goal-dot--ok' : 'goal-dot'} role="img" aria-label={met ? STRINGS.nhomMetToday : STRINGS.nhomNotMetShort}>
               {met ? '✓' : ''}
             </span>
           )}
           {person.streak !== null && <span className={person.streak > 0 ? 'streak-mark' : 'streak-mark streak-mark--zero'}>🔥{person.streak}</span>}
+          {risk && (
+            <span className="nhom-risk" role="img" aria-label={STRINGS.nhomStreakAtRisk}>
+              ⏳
+            </span>
+          )}
           {reason !== null && <span>· {reason}</span>}
           {extra != null && <span>{person.streak === null ? extra : `· ${extra}`}</span>}
         </small>
@@ -235,7 +245,7 @@ export function PersonRow({ person, name, reason, onCheer, disabled, showTag = t
 }
 
 /**
- * Body of the Hôm nay "Nhóm" card (story 070): avatars and "x/y đã đạt mục tiêu hôm nay", up to
+ * Body of the Hôm nay "Nhóm" card (story 070): "x/y đã đạt mục tiêu hôm nay" with a bar, up to
  * three people to cheer (about to lose a streak first) with 👏 +XP, or "cả nhóm đều đạt", or a
  * "+ Kết bạn" button when the Nhóm is empty.
  */
@@ -252,16 +262,15 @@ export function NhomCardBody(props: NhomProps & { readonly onAddFriend: () => vo
       </>
     );
   const s = nhomSummary(n.people, n.today, n.now(), CARD.needsShown);
-  const reason = (p: (typeof s.needs)[number]) => (p.daysAway !== null ? STRINGS.nhomDaysAway(p.daysAway) : (p.streak ?? 0) > 0 ? STRINGS.nhomStreakAtRisk : null);
+  // 2026-11-28: "sắp mất chuỗi" is now ⏳ after 🔥 (from the configured hour).
+  const reason = (p: (typeof s.needs)[number]) => (p.daysAway !== null ? STRINGS.nhomDaysAway(p.daysAway) : null);
   return (
     <>
       <div className="nhom-stack">
-        <span className="nhom-avatars">
-          {s.avatars.slice(0, CARD.avatarsShown).map((p) => (
-            <Avatar key={p.userId} person={p} name={n.nameOf(p)} ok={metToday(p, n.today)} />
-          ))}
-        </span>
         <span className="nhom-sum">{STRINGS.nhomMetLine(s.met, s.total)}</span>
+        <span className="nhom-bar" aria-hidden="true">
+          <i style={{ width: `${s.total === 0 ? 0 : (100 * s.met) / s.total}%` }} />
+        </span>
       </div>
       {s.needs.length === 0 ? (
         <p className="nhom-allgood">{STRINGS.nhomAllMet}</p>
@@ -279,6 +288,7 @@ export function NhomCardBody(props: NhomProps & { readonly onAddFriend: () => vo
               reason={reason(p)}
               // 2026-11-28: the goal ring shows here too (empty: not met yet today).
               met={p.streak === null ? undefined : metToday(p, n.today)}
+              risk={n.atRisk(p)}
               onCheer={() => n.open(p)}
               disabled={n.busy || !navigator.onLine}
             />
@@ -359,7 +369,7 @@ export function pageRow(n: NhomState, p: NhomPerson): ReactNode {
       reason={null}
       met={p.streak === null ? undefined : metToday(p, n.today)}
       extra={p.xp7d === null ? STRINGS.spouseNoNumbers : STRINGS.nhomXp7d(p.xp7d)}
-      showTag={false}
+      risk={n.atRisk(p)}
       onCheer={() => n.open(p)}
       disabled={n.busy || !navigator.onLine}
     />
