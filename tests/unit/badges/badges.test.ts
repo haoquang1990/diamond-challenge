@@ -1,5 +1,5 @@
 /**
- * Huy hiệu (story 046): the badge catalog (150 tiers; 154 since story 082), the metrics computed from the log and the
+ * Huy hiệu (story 046): the badge catalog (150 tiers; 155 since story 082), the metrics computed from the log and the
  * achieved tiers. Fixed instants and time zone.
  */
 import { describe, expect, it } from 'vitest';
@@ -38,9 +38,9 @@ const goalDay = (d: number, id = `l${d}`) => [lesson(d, 'why-start'), task(d, 'c
 describe('catalog', () => {
   const parsed = parseBadges(badgesJson, LOADED_STAGES, LOADED_LESSONS.lessons);
 
-  it('has 154 badges (tiers) on unique cards with known icons and groups', () => {
+  it('has 155 badges (tiers) on unique cards with known icons and groups', () => {
     expect(parsed.problems).toEqual([]);
-    expect(parsed.defs.reduce((sum, d) => sum + d.thresholds.length, 0)).toBe(154);
+    expect(parsed.defs.reduce((sum, d) => sum + d.thresholds.length, 0)).toBe(155);
     expect(new Set(parsed.defs.map((d) => d.id)).size).toBe(parsed.defs.length);
     for (const d of parsed.defs) {
       expect(Object.hasOwn(LESSON_ICONS, d.icon), d.id).toBe(true);
@@ -152,12 +152,11 @@ describe('rows and achieved items', () => {
   });
 });
 
-// Story 082: "Mở rộng danh sách" grows like Fibonacci ×10: 10, 20, 30, 50, 80, 130, …
+// Story 082: "Mở rộng danh sách" has many round tiers early, then wider ones, including the 250 target.
 describe('contacts badge tiers', () => {
-  it('start at 10 and 20, then each is the sum of the two before', () => {
+  it('are round, rising, dense early and reach the 250 target and 1.000', () => {
     const t = (badgesJson.badges as { id: string; thresholds: number[] }[]).find((b) => b.id === 'contacts')!.thresholds;
-    expect(t.slice(0, 2)).toEqual([10, 20]);
-    for (let i = 2; i < t.length; i++) expect(t[i]).toBe(t[i - 1]! + t[i - 2]!);
-    expect(t.at(-1)).toBeGreaterThanOrEqual(800);
+    expect(t).toEqual([10, 20, 30, 50, 75, 100, 150, 200, 250, 500, 1000]);
+    expect(t).toContain(gameConfig.target30x30.contactsTarget);
   });
 });
