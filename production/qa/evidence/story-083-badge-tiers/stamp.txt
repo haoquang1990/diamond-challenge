@@ -1,0 +1,4 @@
+Reviewed-Content-Hash: src/content/badges.json 897768dc4cb2674e00c92b46038ecf598e1364c1
+Reviewed-Content-Hash: src/config/game-config.json 7c3103d7c54b411d2b253bd1c155b2266feb0168
+Reviewed-Content-Hash: src/domain/achievements.ts 8d7f022b801d6433f2b6f2421d3e157654b4542c
+Reviewed-Content-Hash: src/ui/achievements-overlay.tsx 00a273cb61b3842064d50e73c169ca63d667b44c

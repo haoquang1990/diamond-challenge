@@ -43,6 +43,10 @@ if (PARSED_ACHIEVEMENTS.problems.length > 0) console.warn('[achievements] config
 export const ACHIEVEMENTS_CONFIG = { ...PARSED_ACHIEVEMENTS, items: PARSED_ACHIEVEMENTS.items.filter((i) => i.kind === 'daily_goal') };
 
 const DAILY_XP_GOAL = gameConfig.dailyXpGoal;
+/** Story 083: raised when badge tiers change, so badges reached only because of the change are acknowledged silently. */
+const BADGE_TIERS_VERSION = gameConfig.badgeTiersVersion;
+/** The settings event that records the silent badge acknowledgement for this tiers version. */
+const BADGES_SEEDED_EVENT = { type: 'settings_changed' as const, payload: { badgesSeeded: true, badgeTiersSeeded: BADGE_TIERS_VERSION, silent: true } };
 const TIME_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const CONFETTI_PIECES = 18;
 
@@ -148,10 +152,11 @@ export function AchievementsOverlay({ observed, rawStore, tab, onPopupOpenChange
     const badges = evaluateBadges(events, now, TIME_ZONE, memberIds).achieved;
     const achieved = [...evaluateAchievements(events, ACHIEVEMENTS_CONFIG, now, TIME_ZONE, deps), ...badges];
     let ack = readAcknowledged(events, DEFAULT_STAGES);
-    if (!ack.badgesSeeded) {
-      // Story 046: badges reached before this version are acknowledged silently, once.
+    if (ack.badgeTiersVersion < BADGE_TIERS_VERSION) {
+      // Story 046: badges reached before this version are acknowledged silently, once; story 083:
+      // again each time the tiers change (`badgeTiersVersion`).
       for (const e of buildSilentAcknowledgeEvents(badges, ack.ids)) await rawStore.append(e);
-      await rawStore.append({ type: 'settings_changed', payload: { badgesSeeded: true, silent: true } });
+      await rawStore.append(BADGES_SEEDED_EVENT);
       ack = readAcknowledged(await rawStore.list(), DEFAULT_STAGES);
     }
     if (!ack.seeded) {
@@ -205,7 +210,7 @@ export function AchievementsOverlay({ observed, rawStore, tab, onPopupOpenChange
       for (const a of achieved) seenIds.current.add(a.id);
       for (const e of buildSilentAcknowledgeEvents(achieved, ack.ids)) await rawStore.append(e);
       if (!ack.seeded) await rawStore.append({ type: 'settings_changed', payload: { achievementsSeeded: true, silent: true } });
-      if (!ack.badgesSeeded) await rawStore.append({ type: 'settings_changed', payload: { badgesSeeded: true, silent: true } });
+      if (ack.badgeTiersVersion < BADGE_TIERS_VERSION) await rawStore.append(BADGES_SEEDED_EVENT);
     } finally {
       running.current = false;
     }

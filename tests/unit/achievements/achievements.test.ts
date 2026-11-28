@@ -217,8 +217,15 @@ describe('acknowledgement', () => {
     );
     expect([...r.ids]).toEqual(['streak:7']);
     expect(r.seeded).toBe(true);
-    expect(readAcknowledged([], STAGES)).toEqual({ ids: new Set(), seeded: false, badgesSeeded: false });
+    expect(readAcknowledged([], STAGES)).toEqual({ ids: new Set(), seeded: false, badgesSeeded: false, badgeTiersVersion: 0 });
     expect(readAcknowledged([ev('settings_changed', { badgesSeeded: true })], STAGES).badgesSeeded).toBe(true);
+  });
+
+  // Story 083: badges reached because the tiers changed are acknowledged silently once per tiers version.
+  it('reads the badge tiers version: 1 for the first seeding, then the highest badgeTiersSeeded', () => {
+    expect(readAcknowledged([ev('settings_changed', { badgesSeeded: true })], STAGES).badgeTiersVersion).toBe(1);
+    expect(readAcknowledged([ev('settings_changed', { badgesSeeded: true }), ev('settings_changed', { badgesSeeded: true, badgeTiersSeeded: 2 })], STAGES).badgeTiersVersion).toBe(2);
+    expect(readAcknowledged([ev('settings_changed', { badgeTiersSeeded: 'x' })], STAGES).badgeTiersVersion).toBe(0);
   });
 
   it('stageAcknowledged covers that stage and all lower ones', () => {
