@@ -1,4 +1,5 @@
 // Story 059: the sponsor's contact and the F1 account stay linked (phone, names).
+import { linkedAccountLine } from '../../../src/ui/strings';
 import { describe, expect, it } from 'vitest';
 import { accountPhoneDiffers, splitE164 } from '../../../src/ui/people-helpers';
 import { f1LoginName } from '../../../src/ui/group-helpers';
@@ -27,5 +28,18 @@ describe('f1LoginName', () => {
     expect(f1LoginName({ userId: 'a', displayName: 'Uyên', phone: '+84912345678' }, new Map([['a', 'Chị Uyên Thử']]))).toBe('Chị Uyên Thử');
     expect(f1LoginName({ userId: 'b', displayName: 'Khoa', phone: '+84912345679' }, new Map())).toBe('Khoa');
     expect(f1LoginName({ userId: 'c', displayName: null, phone: '+84912345679' }, new Map())).toBeNull();
+  });
+});
+
+// 2026-11-28: the account line does not repeat the phone shown just above it.
+describe('linkedAccountLine without a repeated phone', () => {
+  it('shows only "Đã có tài khoản" when the account has no name and the same phone', () => {
+    expect(linkedAccountLine(null, null)).toBe('Đã có tài khoản');
+  });
+  it('shows the account name alone when the phone is the same', () => {
+    expect(linkedAccountLine('Phái', null)).toBe('Tài khoản: Phái');
+  });
+  it('still shows a different account phone', () => {
+    expect(linkedAccountLine(null, '+84 912 345 678')).toBe('Tài khoản: +84 912 345 678');
   });
 });

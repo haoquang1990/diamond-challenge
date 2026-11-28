@@ -1,0 +1,2 @@
+Reviewed-Content-Hash: src/ui/strings.ts 7215d65ead5f3e78dc024bcd922ebc078f17d2ce
+Reviewed-Content-Hash: src/ui/screens/person-form.tsx 2b68c693f7204754b0239fdff8ad4102e884dea6
