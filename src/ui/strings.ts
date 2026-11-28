@@ -1060,7 +1060,8 @@ export function contactSortAria(name: string): string {
 
 /** "Tài khoản: Uyên · +84 912 345 678" (story 059); without a name only the phone. */
 export function linkedAccountLine(name: string | null, phone: string | null): string {
-  return `Tài khoản: ${[name, phone].filter((x) => x !== null && x !== '').join(' · ')}`;
+  const parts = [name, phone].filter((x): x is string => x !== null && x !== '');
+  return parts.length === 0 ? 'Đã có tài khoản' : `Tài khoản: ${parts.join(' · ')}`;
 }
 
 /** "Số trong danh bạ khác số tài khoản (+84 …)." */

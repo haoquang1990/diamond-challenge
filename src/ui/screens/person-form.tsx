@@ -910,7 +910,11 @@ export function PersonDetail({ eventStore, person, people, events, activityTypes
             <span>
               {linkedAccount === null
                 ? STRINGS.createAccountHasAccount
-                : linkedAccountLine(linkedAccount.displayName, linkedAccount.phone === null ? null : formatE164(linkedAccount.phone))}
+                : // 2026-11-28: the account phone is shown only when it differs from the contact's, shown above.
+                  linkedAccountLine(
+                    linkedAccount.displayName,
+                    linkedAccount.phone === null || !accountPhoneDiffers(person.phone, linkedAccount.phone, COUNTRY_CODES) ? null : formatE164(linkedAccount.phone),
+                  )}
             </span>
           </p>
         )}
