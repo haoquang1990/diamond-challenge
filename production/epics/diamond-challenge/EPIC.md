@@ -90,6 +90,7 @@ Theo Build order của brief: nhật ký sự kiện + XP/streak → Làm + Hôm
 | 074 | Báo mã số F1 đã đổi, cập nhật một chạm | UI | Complete | N/A |
 | 075 | Nút Gọi / Nhắn tin / Zalo và gợi ý ghi Liên hệ | UI | Complete | N/A |
 | 076 | Ký hiệu sau tên và ⏳ sắp mất chuỗi trong Nhóm | UI | Complete | N/A |
+| 077 | Vợ/chồng trong xếp hạng tuần | UI | Complete | N/A |
 
 > 012–014 thay mô hình giai đoạn bằng việc cần làm + nhãn KH/NPP theo phản hồi dùng thử (2026-11-04, `design/gdd/crm.md`). Thứ tự gợi ý: 012 → 013 → 014 → 011.
 

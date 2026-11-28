@@ -219,7 +219,7 @@ export const STRINGS = {
   nhomRankWeek: (from: string, to: string) => `Tuần ${from}–${to}`,
   nhomRankMe: 'Bạn',
   nhomRankXp: (xp: number) => `${xp} XP`,
-  nhomRankNote: 'Gồm bạn, bạn bè và tuyến dưới. Tính lại mỗi thứ Hai.',
+  nhomRankNote: 'Gồm bạn, vợ/chồng, bạn bè và tuyến dưới. Tính lại mỗi thứ Hai.',
   nhomTasks7d: (n: number) => `${n} việc 7 ngày`,
   nhomKh: (n: number) => `KH ${n}`,
   nhomNpp: (n: number) => `NPP ${n}`,

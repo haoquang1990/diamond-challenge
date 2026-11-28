@@ -41,17 +41,18 @@ describe('weeklyRanking', () => {
     expect(people.find((p) => p.userId === 'd')?.tasks7d).toBeNull();
   });
 
-  it('ranks me, my friends and my F1 by XP of this week; last week counts as 0', () => {
+  // 2026-11-28: my spouse is in the ranking too; tuyến trên is not.
+  it('ranks me, my spouse, my friends and my F1 by XP of this week; last week counts as 0', () => {
     const r = weeklyRanking(people, 180, '2026-11-23');
-    expect(r.rows.map((x) => `${x.userId}:${x.xp}`)).toEqual(['f:320', 'd:210', 'me:180', 'o:0']);
-    expect(r.myRank).toBe(3);
+    expect(r.rows.map((x) => `${x.userId}:${x.xp}`)).toEqual(['s:500', 'f:320', 'd:210', 'me:180', 'o:0']);
+    expect(r.myRank).toBe(4);
     expect(r.ahead).toEqual({ userId: 'd', gap: 31 });
   });
 
   it('first place says by how much I lead', () => {
-    const r = weeklyRanking(people, 400, '2026-11-23');
+    const r = weeklyRanking(people, 600, '2026-11-23');
     expect(r.myRank).toBe(1);
     expect(r.ahead).toBeNull();
-    expect(r.lead).toBe(80);
+    expect(r.lead).toBe(100);
   });
 });

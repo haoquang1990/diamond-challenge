@@ -337,7 +337,14 @@ export function RankingSection({ n }: { readonly n: NhomState }) {
         {r.rows.map((row, i) => (
           <li key={row.userId} className={row.userId === 'me' ? 'nhom-rank__row nhom-rank__row--me' : 'nhom-rank__row'}>
             <span className="nhom-rank__pos">{i + 1}</span>
-            <span className="nhom-rank__name">{row.person === null ? STRINGS.nhomRankMe : n.nameOf(row.person)}</span>
+            <span className="nhom-rank__name">
+              <span className="nhom-row__name-text">{row.person === null ? STRINGS.nhomRankMe : n.nameOf(row.person)}</span>
+              {row.person?.relation === 'spouse' && (
+                <span className="nhom-heart" role="img" aria-label={TAGS.spouse}>
+                  ♥
+                </span>
+              )}
+            </span>
             <b>{STRINGS.nhomRankXp(row.xp)}</b>
           </li>
         ))}
