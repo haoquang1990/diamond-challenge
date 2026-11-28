@@ -1,5 +1,5 @@
 /**
- * Huy hiệu (story 046): the 150-badge catalog, the metrics computed from the log and the
+ * Huy hiệu (story 046): the badge catalog (150 tiers; 285 since story 083), the metrics computed from the log and the
  * achieved tiers. Fixed instants and time zone.
  */
 import { describe, expect, it } from 'vitest';
@@ -38,9 +38,9 @@ const goalDay = (d: number, id = `l${d}`) => [lesson(d, 'why-start'), task(d, 'c
 describe('catalog', () => {
   const parsed = parseBadges(badgesJson, LOADED_STAGES, LOADED_LESSONS.lessons);
 
-  it('has 150 badges (tiers) on unique cards with known icons and groups', () => {
+  it('has 285 badges (tiers) on unique cards with known icons and groups', () => {
     expect(parsed.problems).toEqual([]);
-    expect(parsed.defs.reduce((sum, d) => sum + d.thresholds.length, 0)).toBe(150);
+    expect(parsed.defs.reduce((sum, d) => sum + d.thresholds.length, 0)).toBe(285);
     expect(new Set(parsed.defs.map((d) => d.id)).size).toBe(parsed.defs.length);
     for (const d of parsed.defs) {
       expect(Object.hasOwn(LESSON_ICONS, d.icon), d.id).toBe(true);
@@ -138,10 +138,10 @@ describe('rows and achieved items', () => {
     const metrics = new Map([['streakBest', 8]]);
     const rows = badgeRows(parsed.defs, metrics);
     const streak = rows.find((r) => r.def.id === 'streak');
-    expect(streak).toMatchObject({ value: 8, reached: 2, next: 14 });
+    expect(streak).toMatchObject({ value: 8, reached: 5, next: 14 });
     const ids = achievedBadgeItems(rows).map((a) => a.id);
-    expect(ids).toEqual(['badge:streak:3', 'badge:streak:7']);
-    expect(achievedBadgeItems(rows)[1]).toMatchObject({ kind: 'badge', name: 'Chuỗi 7 ngày', itemId: 'streak' });
+    expect(ids).toEqual(['badge:streak:1', 'badge:streak:2', 'badge:streak:3', 'badge:streak:5', 'badge:streak:7']);
+    expect(achievedBadgeItems(rows)[4]).toMatchObject({ kind: 'badge', name: 'Chuỗi 7 ngày', itemId: 'streak' });
   });
 
   it('colours tiers from bronze to diamond, a single-step badge is gold', () => {
@@ -149,5 +149,26 @@ describe('rows and achieved items', () => {
     expect([0, 7].map((i) => tierColor(i, 8))).toEqual([1, 4]);
     expect(tierColor(0, 1)).toBe(3);
     expect([0, 1, 2].map((i) => tierColor(i, 3))).toEqual([2, 3, 4]);
+  });
+});
+
+// Story 082: "Mở rộng danh sách" has many round tiers early, then wider ones, including the 250 target.
+describe('contacts badge tiers', () => {
+  it('start 1, 2, 3, 5, are round, dense early and reach the 250 target and 1.000', () => {
+    const t = (badgesJson.badges as { id: string; thresholds: number[] }[]).find((b) => b.id === 'contacts')!.thresholds;
+    expect(t).toEqual([1, 2, 3, 5, 10, 20, 30, 50, 75, 100, 150, 200, 250, 500, 1000]);
+    expect(t).toContain(gameConfig.target30x30.contactsTarget);
+  });
+});
+
+// Story 083: every counting badge starts 1, 2, 3, 5 (2, 3, 5 when a separate "first" badge covers 1).
+describe('counting badges start small', () => {
+  it('starts each counting badge with 1, 2, 3 (or 2, 3) to welcome new members', () => {
+    const XP = new Set(['xp-total', 'best-day', 'best-week', 'first-xp']);
+    for (const b of badgesJson.badges as { id: string; thresholds: number[] }[]) {
+      if (XP.has(b.id) || b.thresholds.length < 3) continue;
+      const head = b.thresholds.slice(0, 3).join(',');
+      expect(['1,2,3', '2,3,5'], b.id).toContain(head);
+    }
   });
 });

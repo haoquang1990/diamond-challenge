@@ -42,7 +42,10 @@
       "icon": "flame",
       "metric": "streakBest",
       "thresholds": [
+        1,
+        2,
         3,
+        5,
         7,
         14,
         30,
@@ -62,9 +65,15 @@
       "metric": "goalDays",
       "thresholds": [
         1,
+        2,
+        3,
+        5,
         10,
+        20,
         30,
+        50,
         100,
+        200,
         300
       ],
       "description": "Số ngày đạt mục tiêu",
@@ -78,7 +87,10 @@
       "metric": "perfectWeeks",
       "thresholds": [
         1,
+        2,
+        3,
         4,
+        8,
         12,
         26,
         52
@@ -94,6 +106,7 @@
       "metric": "busyMonths",
       "thresholds": [
         1,
+        2,
         3,
         6,
         12
@@ -108,9 +121,16 @@
       "icon": "sun",
       "metric": "activeDays",
       "thresholds": [
+        1,
+        2,
+        3,
+        5,
         7,
+        14,
         30,
+        50,
         100,
+        200,
         365
       ],
       "description": "Số ngày có XP",
@@ -123,8 +143,13 @@
       "icon": "sparkle",
       "metric": "weekendGoalDays",
       "thresholds": [
+        1,
+        2,
+        3,
         4,
+        8,
         12,
+        26,
         52
       ],
       "description": "Số ngày thứ Bảy, Chủ nhật đạt mục tiêu",
@@ -138,7 +163,11 @@
       "metric": "earlyEvents",
       "thresholds": [
         1,
+        2,
+        3,
+        5,
         10,
+        20,
         50
       ],
       "description": "Số lần học hoặc làm trước 7 giờ sáng",
@@ -152,7 +181,11 @@
       "metric": "lateEvents",
       "thresholds": [
         1,
+        2,
+        3,
+        5,
         10,
+        20,
         50
       ],
       "description": "Số lần học hoặc làm sau 22 giờ",
@@ -166,12 +199,16 @@
       "metric": "xpTotal",
       "thresholds": [
         100,
+        200,
+        300,
         500,
         1000,
-        2500,
+        2000,
+        3000,
         5000,
         10000,
-        25000,
+        20000,
+        30000,
         50000
       ],
       "description": "Tổng XP",
@@ -184,10 +221,11 @@
       "icon": "trend",
       "metric": "bestDayXp",
       "thresholds": [
-        50,
         100,
         200,
-        400
+        300,
+        500,
+        1000
       ],
       "description": "XP cao nhất trong một ngày",
       "label": "{n} XP trong một ngày"
@@ -199,8 +237,11 @@
       "icon": "trend",
       "metric": "best7DayXp",
       "thresholds": [
+        100,
         200,
+        300,
         500,
+        750,
         1000
       ],
       "description": "XP cao nhất trong 7 ngày liền",
@@ -237,8 +278,12 @@
       "icon": "book",
       "metric": "lessonsDistinct",
       "thresholds": [
+        2,
+        3,
+        5,
         10,
-        25,
+        20,
+        30,
         50,
         75,
         100
@@ -254,8 +299,12 @@
       "metric": "lessonsPerfect",
       "thresholds": [
         1,
+        2,
+        3,
         5,
+        10,
         20,
+        30,
         50,
         100
       ],
@@ -269,7 +318,12 @@
       "icon": "refresh",
       "metric": "lessonReviews",
       "thresholds": [
+        1,
+        2,
+        3,
+        5,
         10,
+        20,
         50,
         100
       ],
@@ -283,8 +337,13 @@
       "icon": "cap",
       "metric": "lessonDays",
       "thresholds": [
+        2,
+        3,
+        5,
         7,
+        14,
         30,
+        60,
         100
       ],
       "description": "Số ngày có học",
@@ -309,9 +368,18 @@
       "icon": "list",
       "metric": "contacts",
       "thresholds": [
+        1,
+        2,
+        3,
+        5,
         10,
+        20,
+        30,
         50,
+        75,
         100,
+        150,
+        200,
         250,
         500,
         1000
@@ -326,8 +394,14 @@
       "icon": "clipboard",
       "metric": "notes",
       "thresholds": [
+        1,
+        2,
+        3,
+        5,
         10,
+        20,
         50,
+        100,
         200
       ],
       "description": "Số hoạt động có ghi chú",
@@ -340,9 +414,18 @@
       "icon": "phone",
       "metric": "task:contact",
       "thresholds": [
+        1,
+        2,
+        3,
+        5,
         10,
+        20,
+        30,
         50,
+        100,
+        150,
         200,
+        300,
         500,
         1000
       ],
@@ -357,7 +440,12 @@
       "metric": "task:demo",
       "thresholds": [
         1,
+        2,
+        3,
+        5,
         10,
+        20,
+        30,
         50,
         100,
         250
@@ -373,7 +461,12 @@
       "metric": "task:opp",
       "thresholds": [
         1,
+        2,
+        3,
+        5,
         10,
+        20,
+        30,
         50,
         100,
         250
@@ -389,7 +482,10 @@
       "metric": "task:expo",
       "thresholds": [
         1,
+        2,
+        3,
         5,
+        10,
         20,
         50
       ],
@@ -404,8 +500,12 @@
       "metric": "customersDistinct",
       "thresholds": [
         1,
+        2,
+        3,
         5,
+        10,
         15,
+        20,
         30,
         50,
         100
@@ -420,8 +520,15 @@
       "icon": "heart",
       "metric": "task:follow_up",
       "thresholds": [
+        1,
+        2,
+        3,
+        5,
         10,
+        20,
+        30,
         50,
+        100,
         200,
         500
       ],
@@ -436,8 +543,11 @@
       "metric": "sponsoredDistinct",
       "thresholds": [
         1,
+        2,
         3,
+        5,
         10,
+        20,
         30
       ],
       "description": "Số NPP đã bảo trợ",
@@ -451,7 +561,11 @@
       "metric": "multiTaskDays",
       "thresholds": [
         1,
+        2,
+        3,
+        5,
         10,
+        20,
         30
       ],
       "description": "Số ngày làm từ 3 loại việc",
@@ -464,8 +578,14 @@
       "icon": "compass",
       "metric": "learnAndDoDays",
       "thresholds": [
+        1,
+        2,
+        3,
+        5,
         10,
+        20,
         50,
+        100,
         150
       ],
       "description": "Số ngày vừa học vừa làm",
@@ -479,7 +599,10 @@
       "metric": "quickCloses",
       "thresholds": [
         1,
+        2,
+        3,
         5,
+        10,
         20
       ],
       "description": "Số khách chốt trong 7 ngày kể từ lúc thêm tên",
@@ -493,6 +616,8 @@
       "metric": "loyalCare",
       "thresholds": [
         1,
+        2,
+        3,
         5,
         10
       ],
@@ -506,7 +631,12 @@
       "icon": "store",
       "metric": "customersNow",
       "thresholds": [
+        1,
+        2,
+        3,
+        5,
         10,
+        20,
         30,
         50,
         100
@@ -521,8 +651,13 @@
       "icon": "users",
       "metric": "f1Now",
       "thresholds": [
+        1,
+        2,
+        3,
         5,
+        10,
         15,
+        20,
         30
       ],
       "description": "Số liên hệ đang có nhãn NPP",

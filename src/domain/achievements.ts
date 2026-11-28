@@ -96,6 +96,11 @@ export interface AcknowledgedState {
   readonly seeded: boolean;
   /** True when a non-compensated `badgesSeeded: true` event exists (story 046: badges acknowledged silently once). */
   readonly badgesSeeded: boolean;
+  /**
+   * Story 083: the badge tiers version whose reached badges were acknowledged silently: 0 none,
+   * 1 for the first seeding (`badgesSeeded`), else the highest `badgeTiersSeeded`.
+   */
+  readonly badgeTiersVersion: number;
 }
 
 /** One popup of a plan. */
@@ -353,6 +358,7 @@ export function readAcknowledged(events: readonly LogEvent[], stages: readonly S
   const ids = new Set<string>();
   let seeded = false;
   let badgesSeeded = false;
+  let badgeTiersVersion = 0;
   for (const e of events) {
     if (e.type !== 'settings_changed') continue;
     if (compensated.has(e.id) || typeof e.payload.compensates === 'string') continue;
@@ -364,8 +370,10 @@ export function readAcknowledged(events: readonly LogEvent[], stages: readonly S
     }
     if (p.achievementsSeeded === true) seeded = true;
     if (p.badgesSeeded === true) badgesSeeded = true;
+    if (typeof p.badgeTiersSeeded === 'number' && Number.isFinite(p.badgeTiersSeeded)) badgeTiersVersion = Math.max(badgeTiersVersion, p.badgeTiersSeeded);
   }
-  return { ids, seeded, badgesSeeded };
+  if (badgesSeeded) badgeTiersVersion = Math.max(badgeTiersVersion, 1);
+  return { ids, seeded, badgesSeeded, badgeTiersVersion };
 }
 
 /**
