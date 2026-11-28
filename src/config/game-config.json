@@ -164,7 +164,7 @@
   "inactiveDays": 3,
   "contactStaleDays": 14,
   "noteAutosaveMs": 1000,
-  "cheersPerDay": 1,
+  "cheersPerDay": 3,
   "cheerMessages": [
     "Cố lên, mình tin bạn làm được!",
     "Mỗi cuộc liên hệ hôm nay là một bước gần hơn tới 30x30.",

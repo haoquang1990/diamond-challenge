@@ -92,6 +92,8 @@ Theo Build order của brief: nhật ký sự kiện + XP/streak → Làm + Hôm
 | 076 | Ký hiệu sau tên và ⏳ sắp mất chuỗi trong Nhóm | UI | Complete | N/A |
 | 077 | Vợ/chồng trong xếp hạng tuần | UI | Complete | N/A |
 | 078 | Giờ nhắc mặc định 9:00 sáng | Config/Data | Complete | N/A |
+| 079 | Thẻ Đã đạt mục tiêu vẫn hiện số hôm nay | UI | Complete | N/A |
+| 080 | Cổ vũ lại tối đa 3 lần mỗi người mỗi ngày | Integration | Complete | N/A |
 
 > 012–014 thay mô hình giai đoạn bằng việc cần làm + nhãn KH/NPP theo phản hồi dùng thử (2026-11-04, `design/gdd/crm.md`). Thứ tự gợi ý: 012 → 013 → 014 → 011.
 

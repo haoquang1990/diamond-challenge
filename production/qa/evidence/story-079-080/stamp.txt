@@ -1,0 +1,6 @@
+Reviewed-Content-Hash: src/ui/screens/today-screen.tsx b4ee49c6cee3b31c216ac8f4c9a28163e675b458
+Reviewed-Content-Hash: src/ui/screens/nhom-panel.tsx ae5306b10e5e2a183a3f308e0bc81df8128c7d4f
+Reviewed-Content-Hash: src/ui/strings.ts 5404c3d1e85ce775c0ff41b9155853cac9f7dd89
+Reviewed-Content-Hash: src/ui/styles.css f4575c554b07414f2193a6f7e2d18d590c60b7af
+Reviewed-Content-Hash: src/config/game-config.json 95723bf2e30507333a17328271fa0a93ebe98a20
+Reviewed-Content-Hash: supabase/migrations/20261129060000_cheers_three_a_day.sql e15220f4cd154bd534ef6a73a1032a0ce379710f

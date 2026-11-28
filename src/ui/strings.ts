@@ -27,6 +27,8 @@ export const STRINGS = {
   welcomeBody: 'Mỗi ngày: 1 bài Học + 1 việc Làm và đủ XP để giữ chuỗi ngày.',
   goalTitle: 'Mục tiêu hôm nay',
   goalMetTitle: 'Đã đạt mục tiêu hôm nay!',
+  goalMetLessons: 'Học',
+  goalMetTasks: 'Làm',
   goalMetBody: 'Quay lại ngày mai để giữ chuỗi nhé.',
   stillNeeded: 'Còn thiếu',
   lessonDone: 'Đã có bài Học',
@@ -233,7 +235,7 @@ export const STRINGS = {
   friendShareError: 'Chưa lưu được. Kiểm tra mạng rồi thử lại nhé.',
   settingsGroupFriends: 'Bạn bè',
   nhomCheerAria: (name: string) => `Cổ vũ ${name}`,
-  nhomCheeredAria: (name: string) => `Đã cổ vũ ${name} hôm nay`,
+  nhomCheerAgainAria: (name: string) => `Đã cổ vũ ${name} hôm nay, cổ vũ thêm`,
   groupSeeAll: 'Xem tất cả ›',
   groupInviteStrip: '🔔 Có lời mời kết bạn mới',
   friendAdd: '+ Kết bạn',
@@ -402,7 +404,7 @@ export const STRINGS = {
   groupCheerOfflineReason: 'Cần có mạng để cổ vũ.',
   groupCheerSent: 'Đã gửi lời cổ vũ.',
   groupCheerErrors: {
-    already: 'Hôm nay bạn đã cổ vũ NPP này rồi.',
+    already: 'Hôm nay bạn đã cổ vũ người này đủ số lần rồi. Mai cổ vũ tiếp nhé!',
     not_allowed: 'Bạn không gửi được lời cổ vũ cho NPP này.',
     no_message: 'Chưa có lời cổ vũ nào để gửi.',
     network: 'Chưa gửi được. Kiểm tra mạng rồi thử lại nhé.',
@@ -1007,6 +1009,17 @@ export function noteCounterLabel(length: number, max: number): string {
 /** "Bài học 1/2" (story 062). */
 export function goalCountLabel(name: string, done: number, needed: number): string {
   return `${name} ${Math.min(done, needed)}/${needed}`;
+}
+
+/**
+ * Story 079: today's real numbers over the goal on the "Đã đạt mục tiêu" card, e.g.
+ * "XP 85/30 · Học 2/1 · Làm 4/2"; a part with 0 needed is left out.
+ */
+export function goalMetSummary(g: { readonly xp: number; readonly threshold: number; readonly lessons: number; readonly lessonsNeeded: number; readonly tasks: number; readonly tasksNeeded: number }): string {
+  const parts = [`XP ${g.xp}/${g.threshold}`];
+  if (g.lessonsNeeded > 0) parts.push(`${STRINGS.goalMetLessons} ${g.lessons}/${g.lessonsNeeded}`);
+  if (g.tasksNeeded > 0) parts.push(`${STRINGS.goalMetTasks} ${g.tasks}/${g.tasksNeeded}`);
+  return parts.join(' · ');
 }
 
 /** "Hôm nay 1 → từ mai 2" (story 062). */

@@ -45,6 +45,8 @@ beforeAll(async () => {
   db = new PGlite();
   await db.exec(SUPABASE_STUB);
   for (const file of Object.keys(MIGRATIONS).sort()) await db.exec(MIGRATIONS[file] ?? '');
+  // These tests check the once-a-day rule; story 080 raised the default to 3 (cheers-limit.test.ts).
+  await db.exec("update public.app_config set value = '1' where key = 'cheers_per_day'");
   for (const n of [1, 2, 3, 4, 5, 6]) {
     await db.query('insert into auth.users values ($1, $2)', [U(n), `u${n}`]);
     await db.query(`insert into public.profiles (id, phone, must_change_password, display_name) values ($1, $2, false, $3)`, [U(n), `+8491111111${n}`, `Người ${n}`]);

@@ -231,10 +231,11 @@ export function PersonRow({ person, name, reason, onCheer, disabled, extra, met,
           {extra != null && <span>{person.streak === null ? extra : `· ${extra}`}</span>}
         </small>
       </span>
+      {/* Story 080: ✓ once cheered today, still tappable to cheer again (the server allows 3 a day). */}
       {person.cheeredToday ? (
-        <span className="nhom-cheer nhom-cheer--done" role="img" aria-label={STRINGS.nhomCheeredAria(name)}>
+        <button type="button" className="nhom-cheer nhom-cheer--done" aria-label={STRINGS.nhomCheerAgainAria(name)} onClick={onCheer} disabled={disabled}>
           ✓
-        </span>
+        </button>
       ) : (
         <button type="button" className="nhom-cheer" aria-label={STRINGS.nhomCheerAria(name)} onClick={onCheer} disabled={disabled}>
           👏

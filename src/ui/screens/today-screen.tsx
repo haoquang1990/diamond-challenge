@@ -24,6 +24,7 @@ import {
   xpRemainingLabel,
   goalCountLabel,
   goalTomorrowLabel,
+  goalMetSummary,
 } from '../strings';
 
 /** Props for {@link TodayScreen}. */
@@ -268,7 +269,7 @@ export function TodayScreen({
 
       {state.kind === 'ready' &&
         (goalMet ? (
-          <GoalMetCard streak={streak} />
+          <GoalMetCard streak={streak} progress={state.progress} />
         ) : (
           <GoalProgressCard
             progress={state.progress}
@@ -364,8 +365,8 @@ function ChecklistItem({ done, label, action }: { readonly done: boolean; readon
   );
 }
 
-/** Completed view: today's goal met, the streak shown with its +1. */
-function GoalMetCard({ streak }: { readonly streak: number }) {
+/** Completed view: today's goal met, the streak shown with its +1, and today's numbers (story 079). */
+function GoalMetCard({ streak, progress }: { readonly streak: number; readonly progress: Progress }) {
   return (
     <section className="card card--met" role="status" aria-live="polite">
       <div className="goal-met__streak">
@@ -376,6 +377,10 @@ function GoalMetCard({ streak }: { readonly streak: number }) {
         </span>
       </div>
       <h2 className="card__title">{STRINGS.goalMetTitle}</h2>
+      <div className="goal-met__bar" aria-hidden="true">
+        <i />
+      </div>
+      <p className="goal-met__numbers">{goalMetSummary(progress.dailyGoal)}</p>
       <p className="card__body">{streakLabel(streak)}</p>
       <p className="message">{STRINGS.goalMetBody}</p>
     </section>
