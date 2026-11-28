@@ -66,6 +66,8 @@ beforeAll(async () => {
   await db.query('insert into auth.users values ($1, $2)', [U(1), 'u1']);
   await db.query(`insert into public.profiles (id, phone, role, must_change_password) values ($1, '+84948161365', 'admin', false)`, [U(1)]);
   for (const file of Object.keys(MIGRATIONS).sort().slice(1)) await db.exec(MIGRATIONS[file] ?? '');
+  // These tests check the once-a-day rule; story 080 raised the default to 3 (cheers-limit.test.ts).
+  await db.exec("update public.app_config set value = '1' where key = 'cheers_per_day'");
   await db.exec('grant all on all tables in schema public to service_role;');
   A = await provision(2, null, '2000002', 1);
   B = await provision(3, A, '2000003', 2);

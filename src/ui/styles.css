@@ -210,6 +210,9 @@ body { margin: 0; }
 .card__body { margin: 0; font-size: 1rem; font-weight: 600; }
 .card--welcome { border-color: var(--color-diamond); background: var(--color-diamond-light); }
 .card--met { align-items: center; text-align: center; border-color: var(--color-success); background: var(--color-success-light); }
+.goal-met__bar { align-self: stretch; height: 10px; border-radius: 999px; background: #fff; overflow: hidden; }
+.goal-met__bar > i { display: block; height: 100%; border-radius: 999px; background: #58cc02; }
+.goal-met__numbers { margin: 0; font-weight: 800; color: #2b7a00; }
 .card--coming-soon { align-items: center; text-align: center; margin: auto 0; }
 
 .today-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }

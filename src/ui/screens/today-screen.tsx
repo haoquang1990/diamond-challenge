@@ -24,6 +24,7 @@ import {
   xpRemainingLabel,
   goalCountLabel,
   goalTomorrowLabel,
+  goalMetSummary,
 } from '../strings';
 
 /** Props for {@link TodayScreen}. */
@@ -201,16 +202,17 @@ export function TodayScreen({
       <header className="screen__header today-header">
         <h1 className="screen__title">{STRINGS.todayTitle}</h1>
         <div className="today-header__actions">
-          {onOpenSettings !== undefined && (
-            <button type="button" className="reminder-button reminder-button--icon" onClick={onOpenSettings} aria-label={STRINGS.reminderButtonLabel} title={STRINGS.reminderButton}>
-              <GearIcon />
-            </button>
-          )}
           {state.kind === 'ready' && (
             <p className={streak > 0 ? 'streak-chip streak-chip--active' : 'streak-chip'} aria-label={streakLabel(streak)}>
               <FlameIcon />
               <span className="streak-chip__count">{streak}</span>
             </p>
+          )}
+          {/* 2026-11-28: the settings button sits at the far right. */}
+          {onOpenSettings !== undefined && (
+            <button type="button" className="reminder-button reminder-button--icon" onClick={onOpenSettings} aria-label={STRINGS.reminderButtonLabel} title={STRINGS.reminderButton}>
+              <GearIcon />
+            </button>
           )}
         </div>
       </header>
@@ -268,7 +270,7 @@ export function TodayScreen({
 
       {state.kind === 'ready' &&
         (goalMet ? (
-          <GoalMetCard streak={streak} />
+          <GoalMetCard streak={streak} progress={state.progress} />
         ) : (
           <GoalProgressCard
             progress={state.progress}
@@ -364,8 +366,8 @@ function ChecklistItem({ done, label, action }: { readonly done: boolean; readon
   );
 }
 
-/** Completed view: today's goal met, the streak shown with its +1. */
-function GoalMetCard({ streak }: { readonly streak: number }) {
+/** Completed view: today's goal met, the streak shown with its +1, and today's numbers (story 079). */
+function GoalMetCard({ streak, progress }: { readonly streak: number; readonly progress: Progress }) {
   return (
     <section className="card card--met" role="status" aria-live="polite">
       <div className="goal-met__streak">
@@ -376,6 +378,10 @@ function GoalMetCard({ streak }: { readonly streak: number }) {
         </span>
       </div>
       <h2 className="card__title">{STRINGS.goalMetTitle}</h2>
+      <div className="goal-met__bar" aria-hidden="true">
+        <i />
+      </div>
+      <p className="goal-met__numbers">{goalMetSummary(progress.dailyGoal)}</p>
       <p className="card__body">{streakLabel(streak)}</p>
       <p className="message">{STRINGS.goalMetBody}</p>
     </section>
