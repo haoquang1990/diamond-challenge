@@ -9,7 +9,7 @@
   "contactSuggest": { "maxMinutes": 120 },
   "nhomCard": { "needsShown": 3, "streakRiskFromHour": 18 },
   "reminder": {
-    "defaultTime": "20:00",
+    "defaultTime": "09:00",
     "enabledByDefault": false
   },
   "activityTypes": [

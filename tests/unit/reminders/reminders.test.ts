@@ -42,11 +42,11 @@ const iso = (d: Date | null): string | null => (d === null ? null : d.toISOStrin
 
 describe('parseReminderConfig / parseReminderTime', () => {
   it('reads the game-config defaults', () => {
-    expect(CONFIG).toEqual({ defaultTime: '20:00', enabledByDefault: false });
+    expect(CONFIG).toEqual({ defaultTime: '09:00', enabledByDefault: false });
   });
   it('falls back per field on bad config', () => {
-    expect(parseReminderConfig(undefined)).toEqual({ defaultTime: '20:00', enabledByDefault: false });
-    expect(parseReminderConfig({ defaultTime: '25:00', enabledByDefault: true })).toEqual({ defaultTime: '20:00', enabledByDefault: true });
+    expect(parseReminderConfig(undefined)).toEqual({ defaultTime: '09:00', enabledByDefault: false });
+    expect(parseReminderConfig({ defaultTime: '25:00', enabledByDefault: true })).toEqual({ defaultTime: '09:00', enabledByDefault: true });
   });
   it('accepts 00:00..23:59 and rejects anything else', () => {
     expect(parseReminderTime('00:00')).toBe(0);
@@ -57,7 +57,7 @@ describe('parseReminderConfig / parseReminderTime', () => {
 
 describe('readReminderSettings', () => {
   it('uses config defaults with no reminder event', () => {
-    expect(readReminderSettings([], CONFIG)).toEqual({ enabled: false, time: '20:00' });
+    expect(readReminderSettings([], CONFIG)).toEqual({ enabled: false, time: '09:00' });
     expect(readReminderSettings([], { defaultTime: '07:15', enabledByDefault: true })).toEqual({ enabled: true, time: '07:15' });
   });
   it('latest timestamp wins, regardless of array order', () => {
@@ -83,12 +83,12 @@ describe('readReminderSettings', () => {
     expect(readReminderSettings(events, CONFIG)).toEqual({ enabled: true, time: '21:00' });
   });
   it('only invalid events → defaults', () => {
-    expect(readReminderSettings([reminderEvent({ time: '21:00' })], CONFIG)).toEqual({ enabled: false, time: '20:00' });
+    expect(readReminderSettings([reminderEvent({ time: '21:00' })], CONFIG)).toEqual({ enabled: false, time: '09:00' });
   });
   it('skips compensated settings events', () => {
     const on = reminderEvent({ enabled: true, time: '21:00' }, '2026-11-03T02:00:00.000Z');
     const undo = ev('settings_changed', { compensates: on.id }, '2026-11-03T03:00:00.000Z');
-    expect(readReminderSettings([on, undo], CONFIG)).toEqual({ enabled: false, time: '20:00' });
+    expect(readReminderSettings([on, undo], CONFIG)).toEqual({ enabled: false, time: '09:00' });
   });
 });
 

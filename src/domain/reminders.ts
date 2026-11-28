@@ -39,7 +39,7 @@ export interface ReminderMissing {
 }
 
 /** Used only when game-config.json's `reminder` block is missing or invalid. */
-const FALLBACK_CONFIG: ReminderConfig = { defaultTime: '20:00', enabledByDefault: false };
+const FALLBACK_CONFIG: ReminderConfig = { defaultTime: '09:00', enabledByDefault: false };
 
 const TIME_PATTERN = /^([01]\d|2[0-3]):([0-5]\d)$/;
 const MS_PER_DAY = 86_400_000;
