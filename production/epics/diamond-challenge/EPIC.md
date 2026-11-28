@@ -95,6 +95,7 @@ Theo Build order của brief: nhật ký sự kiện + XP/streak → Làm + Hôm
 | 079 | Thẻ Đã đạt mục tiêu vẫn hiện số hôm nay | UI | Complete | N/A |
 | 080 | Cổ vũ lại tối đa 3 lần mỗi người mỗi ngày | Integration | Complete | N/A |
 | 081 | Nút Cài đặt ở ngoài cùng bên phải | UI | Complete | N/A |
+| 082 | Mốc "Mở rộng danh sách" tăng kiểu Fibonacci | Config/Data | Complete | N/A |
 
 > 012–014 thay mô hình giai đoạn bằng việc cần làm + nhãn KH/NPP theo phản hồi dùng thử (2026-11-04, `design/gdd/crm.md`). Thứ tự gợi ý: 012 → 013 → 014 → 011.
 
