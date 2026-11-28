@@ -69,6 +69,14 @@ export function metToday(p: NhomPerson, today: string): boolean {
   return p.goalToday && p.statsDay === today;
 }
 
+/**
+ * ⏳ "sắp mất chuỗi" (2026-11-28): a streak of 1+ day, today's goal not met yet, and the local
+ * hour is `fromHour` or later. Pure.
+ */
+export function streakAtRisk(p: NhomPerson, today: string, localHour: number, fromHour: number): boolean {
+  return (p.streak ?? 0) > 0 && !metToday(p, today) && localHour >= fromHour;
+}
+
 /** A row of "Chưa đạt hôm nay". */
 export interface NhomNeed extends NhomPerson {
   /** Whole days since last seen, when 2 or more. */
@@ -108,7 +116,7 @@ export interface RankRow {
 }
 
 /**
- * Ranking of this week (story 071): me, my friends and my F1 by XP since Monday; someone whose
+ * Ranking of this week (story 071): me, my spouse (2026-11-28), my friends and my F1 by XP since Monday; someone whose
  * numbers are of an earlier week counts 0. Ties keep me below. Pure.
  */
 export function weeklyRanking(people: readonly NhomPerson[], myXpWeek: number, weekStart: string): {
@@ -120,7 +128,7 @@ export function weeklyRanking(people: readonly NhomPerson[], myXpWeek: number, w
   readonly lead: number;
 } {
   const others: RankRow[] = people
-    .filter((p) => p.relation === 'friend' || p.relation === 'downline')
+    .filter((p) => p.relation === 'spouse' || p.relation === 'friend' || p.relation === 'downline')
     .map((p) => ({ userId: p.userId, person: p, xp: p.weekStart === weekStart ? (p.xpWeek ?? 0) : 0 }));
   const me: RankRow = { userId: 'me', person: null, xp: myXpWeek };
   const rows = [...others, me].sort((a, b) => b.xp - a.xp || (a.userId === 'me' ? 1 : b.userId === 'me' ? -1 : 0));

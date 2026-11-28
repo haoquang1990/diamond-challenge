@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import type { LogEvent } from '../../../src/data/event-store';
 import { computeProgress } from '../../../src/domain/progress';
 import { CHEER_XP, buildCheerXpEvent } from '../../../src/domain/cheer-xp';
-import { nhomSummary, parseNhomRows } from '../../../src/data/nhom-service';
+import { nhomSummary, parseNhomRows, streakAtRisk } from '../../../src/data/nhom-service';
 
 const VN = 'Asia/Ho_Chi_Minh';
 const NOW = new Date('2026-11-28T05:00:00.000Z');
@@ -65,5 +65,15 @@ describe('Nhóm card', () => {
 
   it('shows at most the asked number', () => {
     expect(nhomSummary(rows, today, NOW, 1).needs.map((r) => r.userId)).toEqual(['d']);
+  });
+
+  // 2026-11-28: ⏳ after 🔥 for someone about to lose a streak, only from the configured hour.
+  it('marks a streak at risk only from the given hour, when the streak is 1+ and today is not met', () => {
+    const by = (id: string) => rows.find((r) => r.userId === id)!;
+    expect(streakAtRisk(by('u'), today, 18, 18)).toBe(true);
+    expect(streakAtRisk(by('u'), today, 17, 18)).toBe(false);
+    expect(streakAtRisk(by('s'), today, 20, 18)).toBe(false);
+    expect(streakAtRisk(by('f'), today, 20, 18)).toBe(false);
+    expect(streakAtRisk({ ...by('u'), streak: null }, today, 20, 18)).toBe(false);
   });
 });

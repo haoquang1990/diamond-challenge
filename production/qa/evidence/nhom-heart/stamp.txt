@@ -1,0 +1,2 @@
+Reviewed-Content-Hash: src/ui/screens/nhom-panel.tsx 3b0da1f571d760d6e2397d7f22829f0b8c3766ef
+Reviewed-Content-Hash: src/ui/styles.css 0bb73cd1340f232a1dcc47025ffa2dca1127f394

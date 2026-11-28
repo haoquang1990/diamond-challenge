@@ -21,11 +21,6 @@ export interface GroupScreenProps {
   readonly appUrl?: string;
 }
 
-/** First letter of a name for the round avatar. */
-function initial(name: string | null): string {
-  return (name ?? '?').trim().split(/\s+/).pop()?.charAt(0).toUpperCase() ?? '?';
-}
-
 /**
  * Trang "Nhóm" (story 069): invitations to answer, my friends, requests I sent, and "+ Kết bạn"
  * (by Amway code or by sharing my invite link).
@@ -106,9 +101,6 @@ export function GroupScreen({ clientPromise, onBack, notice = null, nhom, appUrl
             {uplineInvites.map((r) => (
               <div key={r.id} className="group-invite">
                 <div className="group-row">
-                  <span className="group-avatar group-avatar--muted" aria-hidden="true">
-                    {initial(r.names)}
-                  </span>
                   <span className="group-row__who">
                     <b>
                       {r.names ?? STRINGS.friendNoName}
@@ -130,9 +122,6 @@ export function GroupScreen({ clientPromise, onBack, notice = null, nhom, appUrl
             {parts.invites.map((f) => (
               <div key={f.id} className="group-invite">
                 <div className="group-row">
-                  <span className="group-avatar group-avatar--muted" aria-hidden="true">
-                    {initial(f.name)}
-                  </span>
                   <span className="group-row__who">
                     <b>{f.name ?? STRINGS.friendNoName}</b>
                     <small>{f.code !== null ? `${STRINGS.friendCode(f.code)} · ${STRINGS.friendInviteLine}` : STRINGS.friendInviteLine}</small>
@@ -176,9 +165,6 @@ export function GroupScreen({ clientPromise, onBack, notice = null, nhom, appUrl
                       </div>
                     ) : (
                       <button type="button" className="group-row group-row--button" onClick={() => setOpen(f)}>
-                        <span className="group-avatar group-avatar--friend" aria-hidden="true">
-                          {initial(f.name)}
-                        </span>
                         <span className="group-row__who">
                           <b>{f.name ?? STRINGS.friendNoName}</b>
                           {f.code !== null && <small>{STRINGS.friendCode(f.code)}</small>}
