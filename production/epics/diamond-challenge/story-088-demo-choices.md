@@ -26,7 +26,7 @@
 
 ## Acceptance Criteria
 
-- [x] Demo hỏi "Demo sản phẩm gì?" với 💊 Thực phẩm bổ sung · 💄 Mỹ phẩm, chăm sóc da · 🧴 Hoá phẩm gia dụng · 💧 Máy lọc nước · 🌬️ Máy lọc không khí · ✏️ Khác (config). Có unit test.
+- [x] Demo hỏi "Demo sản phẩm gì?" với 💧 Máy lọc nước · 🌬️ Máy lọc không khí · 🍽️ Nước rửa bát · 🧴 L.O.C · 👕 Nước giặt · 🦴 Canxi · 🍊 Vitamin C · ✏️ Khác (danh sách người dùng chọn, ở config). Có unit test.
 - [x] Bộ đếm ký tự tính cả phần gợi ý đã chọn trên tổng giới hạn (ví dụ 43/500).
 - [x] Ô Ngày giờ trong các popup hoạt động không còn rộng hơn khung (iOS Safari).
 
