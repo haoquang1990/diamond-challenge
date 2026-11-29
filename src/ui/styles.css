@@ -1413,3 +1413,7 @@ body.dialog-open { overflow: hidden; }
 
 /* Story 087: an F1 account not activated yet, in Nhóm rows. */
 .nhom-inactive { padding: 1px 8px; border-radius: 999px; background: #fff3d6; color: #a15c00; font-size: 0.75rem; font-weight: 800; }
+
+/* Story 088: iOS Safari gives a datetime field its own minimum width, so it ran past the popup. */
+.popup__field input[type='datetime-local'] { display: block; width: 100%; max-width: 100%; min-width: 0; -webkit-appearance: none; appearance: none; text-align: left; }
+.popup__field input[type='datetime-local']::-webkit-date-and-time-value { text-align: left; }

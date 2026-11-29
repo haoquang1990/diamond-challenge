@@ -100,7 +100,7 @@
   "personTasks": [
     { "id": "contact", "name": "Liên hệ", "xp": 5, "repeatable": true },
     { "id": "relationship", "name": "Nâng cấp MQH", "xp": 8, "repeatable": true, "quickNotesPrompt": "Đã làm gì để thân hơn?", "quickNotes": ["☕ Cà phê, ăn uống", "🎁 Tặng quà", "🎉 Chúc mừng", "🤝 Giúp đỡ", "💬 Tâm sự", "✏️ Khác"] },
-    { "id": "demo", "name": "Demo", "xp": 10, "repeatable": true },
+    { "id": "demo", "name": "Demo", "xp": 10, "repeatable": true, "quickNotesPrompt": "Demo sản phẩm gì?", "quickNotes": ["💧 Máy lọc nước", "🌬️ Máy lọc không khí", "🍽️ Nước rửa bát", "🧴 L.O.C", "👕 Nước giặt", "🦴 Canxi", "🍊 Vitamin C", "✏️ Khác"] },
     { "id": "opp", "name": "OPP", "xp": 20, "repeatable": true },
     { "id": "expo", "name": "Expo/Hội thảo", "xp": 20, "repeatable": true },
     { "id": "new_customer", "name": "Bán hàng", "xp": 30, "repeatable": true, "label": "KH" },

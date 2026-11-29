@@ -259,7 +259,7 @@ function ActivityDialog({ task, noteMaxLength, backdateDays, busy, error, onConf
       <label className="note popup__field">
         <span className="note__label">{STRINGS.activityNoteLabel}</span>
         <textarea className="note__input" rows={3} maxLength={typedMax} value={note} onChange={(e) => setNote(e.target.value)} disabled={busy} />
-        <span className="popup__counter">{noteCounterLabel(note.length, typedMax)}</span>
+        <span className="popup__counter">{noteCounterLabel(composeActivityNote(quick, note).length, noteMaxLength)}</span>
       </label>
       <label className="note popup__field">
         <span className="note__label">{STRINGS.activityDateTimeLabel}</span>
