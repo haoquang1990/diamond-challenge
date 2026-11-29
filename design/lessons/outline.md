@@ -318,7 +318,7 @@ Ba chặng cuối chờ thêm tài liệu.
 ### 6. Chăm sóc KH
 | # | id | Bài | Mức | Ý chính | Nguồn |
 |---|---|---|---|---|---|
-| 32 | `three-s` | 3S | 1 | Bán hàng, chăm sóc khách hàng, bảo trợ | 7B |
+| 32 | `three-s` | 3S | 1 | Bán hàng, chăm sóc (khách hàng và NPP), bảo trợ | 7B |
 | 33 | `aitda` | 5 bước dẫn khách vào chương trình | 2 | Thu hút → tạo hứng thú → tin tưởng → mong muốn → hành động; lỗi hay gặp: khách hỏi chế độ ăn thì hỏi mục tiêu của họ trước. Xếp thứ tự | 28 |
 | 34 | `care-four-weeks` | Chăm sóc theo lộ trình 4 tuần | 2 | Buổi bắt đầu (ghi nhận đầu vào, hướng dẫn công cụ) → theo sát từng tuần → tổng kết; người chăm sóc tham gia như một học viên; sau đó: khách hiệu quả, người muốn tiếp tục, người muốn kinh doanh thì nối vào OPP/Demo | 28 |
 | 35 | `care-keeps-market` | Bán tạo thị trường, chăm sóc giữ thị trường | 3 | Tình huống: khách hỏi nhiều câu, không trả lời vội, đưa vào buổi hỏi đáp chung; vì sao cần chăm sóc (kết quả cho khách, lan toả, trách nhiệm) | 28 |
