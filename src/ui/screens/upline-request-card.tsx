@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { cancelUplineRequest, loadHasSponsor, loadMyUplineRequest, requestUplineByCode } from '../../data/upline-service';
 import type { MyUplineRequest } from '../../data/upline-service';
 import { STRINGS } from '../strings';
+import { useReadySignal } from '../ready-gate';
 
 /** Props for {@link UplineRequestCard}. */
 export interface UplineRequestCardProps {
@@ -21,17 +22,21 @@ export function UplineRequestCard({ clientPromise, accountId }: UplineRequestCar
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false);
 
   const reload = useCallback(async () => {
     const client = await clientPromise;
     const [has, mine] = await Promise.all([loadHasSponsor(client, accountId), loadMyUplineRequest(client)]);
     setHasSponsor(has);
     setPending(mine);
+    setLoaded(true);
   }, [clientPromise, accountId]);
   useEffect(() => {
     void reload();
   }, [reload]);
 
+  // Story 086: Cài đặt waits for this card before showing.
+  useReadySignal(loaded);
   if (hasSponsor !== false || pending === undefined) return null;
 
   const send = async () => {

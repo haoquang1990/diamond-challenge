@@ -1,0 +1,6 @@
+Reviewed-Content-Hash: src/config/game-config.json ce2d793bfedc5c583fdad0c46132b8963f5c8f06
+Reviewed-Content-Hash: src/content/badges.json c259bbc8b5745b8d66eab50d430e733651cfdb58
+Reviewed-Content-Hash: src/domain/people.ts 60b7f69f2bb213510a421e8bbc4e3712ec97d39c
+Reviewed-Content-Hash: src/ui/people-helpers.ts c4f2887a472dfebb00ba3ca40d80d3f8de7bd896
+Reviewed-Content-Hash: src/ui/screens/person-form.tsx 85df6f84d05d64397b40ca73a5e3a9a3dfbac89c
+Reviewed-Content-Hash: src/ui/styles.css 446bc0022f0ba176b9658b686b30ded9f2d75002

@@ -4,6 +4,7 @@ import gameConfig from '../../config/game-config.json';
 import { loadHousehold } from '../../data/account-service';
 import type { HouseholdInfo } from '../../data/account-service';
 import { STRINGS, householdCountLabel, householdFullNote, streakDaysLabel } from '../strings';
+import { useReadySignal } from '../ready-gate';
 import { formatE164 } from '../../domain/people';
 import { AddMemberForm } from './add-member-form';
 import { loadMemberProgress } from '../../data/group-service';
@@ -131,9 +132,19 @@ export function HouseholdScreen({ clientPromise, accountId, onBack, startAdding 
   );
 }
 
+/** Story 086: the last household read per account, shown at once when Cài đặt opens again. */
+const LAST_HOUSEHOLD = new Map<string, LoadState>();
+
 /** Loads my household (code, members) when online; reload on demand (story 025, 055). */
 function useHousehold(clientPromise: Promise<SupabaseClient>, accountId: string) {
-  const [state, setState] = useState<LoadState>({ kind: 'loading' });
+  const [state, setStateRaw] = useState<LoadState>(() => LAST_HOUSEHOLD.get(accountId) ?? { kind: 'loading' });
+  const setState = useCallback(
+    (next: LoadState) => {
+      if (next.kind === 'ready') LAST_HOUSEHOLD.set(accountId, next);
+      setStateRaw(next);
+    },
+    [accountId],
+  );
   const [online, setOnline] = useState(() => navigator.onLine);
   const [reloadKey, setReloadKey] = useState(0);
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
@@ -166,7 +177,7 @@ function useHousehold(clientPromise: Promise<SupabaseClient>, accountId: string)
     return () => {
       cancelled = true;
     };
-  }, [clientPromise, accountId, online, reloadKey]);
+  }, [clientPromise, accountId, online, reloadKey, setState]);
 
   return { state, online, reload };
 }
@@ -186,6 +197,7 @@ export interface HouseholdCardProps {
  */
 export function HouseholdCard({ clientPromise, accountId, onAddMember }: HouseholdCardProps) {
   const { state, online, reload } = useHousehold(clientPromise, accountId);
+  useReadySignal(state.kind !== 'loading');
   // Story 061: the other member's shared numbers, shown when their row is opened.
   const [progress, setProgress] = useState<ReadonlyMap<string, MemberProgress>>(() => new Map());
   const memberKey = state.kind === 'ready' ? state.info.members.map((m) => m.userId).join(',') : '';

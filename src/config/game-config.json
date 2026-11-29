@@ -99,6 +99,7 @@
   ],
   "personTasks": [
     { "id": "contact", "name": "Liên hệ", "xp": 5, "repeatable": true },
+    { "id": "relationship", "name": "Nâng cấp MQH", "xp": 8, "repeatable": true, "quickNotesPrompt": "Đã làm gì để thân hơn?", "quickNotes": ["☕ Cà phê, ăn uống", "🎁 Tặng quà", "🎉 Chúc mừng", "🤝 Giúp đỡ", "💬 Tâm sự", "✏️ Khác"] },
     { "id": "demo", "name": "Demo", "xp": 10, "repeatable": true },
     { "id": "opp", "name": "OPP", "xp": 20, "repeatable": true },
     { "id": "expo", "name": "Expo/Hội thảo", "xp": 20, "repeatable": true },
@@ -165,6 +166,7 @@
   "contactStaleDays": 14,
   "noteAutosaveMs": 1000,
   "badgeTiersVersion": 2,
+  "settingsRevealMaxMs": 1500,
   "cheersPerDay": 3,
   "cheerMessages": [
     "Cố lên, mình tin bạn làm được!",

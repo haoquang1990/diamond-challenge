@@ -5,6 +5,7 @@ import { browserPushEnvironment, enablePush, fetchPushPublicKey, hasPushSubscrip
 import type { PushSupport } from '../../notifications/push';
 import { createPrefsSync, loadCheersPref } from '../../data/notification-prefs';
 import { STRINGS } from '../strings';
+import { useReadySignal } from '../ready-gate';
 
 /**
  * A VAPID public key set in the config wins; otherwise it is read from the server
@@ -64,6 +65,8 @@ export function PushCard({ clientPromise, accountId, support: forced }: PushCard
     }
   };
   const support: PushSupport | null = forced ?? (key === null ? null : pushSupport(browserPushEnvironment(key)));
+  // Story 086: Cài đặt waits for this card before showing.
+  useReadySignal(support !== null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ readonly text: string; readonly error: boolean } | null>(null);
 

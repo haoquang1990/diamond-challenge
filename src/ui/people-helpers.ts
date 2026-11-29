@@ -703,3 +703,13 @@ export interface ContactTap {
 export function shouldSuggestContact(tap: ContactTap | null, nowMs: number, maxMinutes: number = gameConfig.contactSuggest.maxMinutes): boolean {
   return tap !== null && tap.left && nowMs - tap.at <= maxMinutes * 60_000;
 }
+
+/**
+ * Story 085: the note saved for an activity: the picked quick choice, then " · " and the typed
+ * note; either part may be missing. Pure.
+ */
+export function composeActivityNote(quick: string | null, note: string): string {
+  const typed = note.trim();
+  if (quick === null) return typed;
+  return typed === '' ? quick : `${quick} · ${typed}`;
+}

@@ -1008,7 +1008,7 @@ export function noteCounterLabel(length: number, max: number): string {
 
 /** "Bài học 1/2" (story 062). */
 export function goalCountLabel(name: string, done: number, needed: number): string {
-  return `${name} ${Math.min(done, needed)}/${needed}`;
+  return `${name} ${done}/${needed}`;
 }
 
 /**

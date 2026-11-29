@@ -3,7 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import gameConfig from '../../config/game-config.json';
 import { loadGroup, parseGroupConfig, readGroupCache, writeGroupCache } from '../../data/group-service';
 import type { GroupData } from '../../data/group-service';
-import { agoLabel, f1LoginName, localDayKey, findF1Household, householdActivityNote, householdInsight, householdProgress, householdProgressLabel, tasks7dLabel } from '../group-helpers';
+import { agoLabel, f1LoginName, localDayKey, findF1Household, householdActivityNote, householdInsight, householdNeverActivated, householdProgress, householdProgressLabel, tasks7dLabel } from '../group-helpers';
 import { generateTempPassword, resendF1Password } from '../../data/account-service';
 import type { ResendPasswordError } from '../../data/account-service';
 import { STRINGS, appLink, createAccountShareText, groupUpdatedLabel, streakDaysLabel } from '../strings';
@@ -90,12 +90,15 @@ export function F1HouseholdBox({ clientPromise, accountId, amwayCode, now = real
   const progress = householdProgress(household);
   const nowDate = now();
   const insight = householdInsight(household, localDayKey(nowDate));
+  // Story 087: nobody has activated the account yet: no numbers can exist, so only the login line
+  // with "Chưa kích hoạt" and "Cấp lại mật khẩu tạm" is shown.
+  const never = householdNeverActivated(household);
   return (
     <section className="card person-section f1-box" aria-labelledby="f1-box-title">
       <h2 id="f1-box-title" className="person-section__heading">
         {STRINGS.f1BoxTitle}
       </h2>
-      {household.numbers === null ? (
+      {never ? null : household.numbers === null ? (
         <p className="message">{STRINGS.groupNoNumbers}</p>
       ) : (
         // Story 060: three counts side by side.
@@ -112,7 +115,7 @@ export function F1HouseholdBox({ clientPromise, accountId, amwayCode, now = real
           ))}
         </ul>
       )}
-      {progress !== null && (
+      {!never && progress !== null && (
         <div className="f1-box__today">
           <span className={insight?.goalToday === true ? 'f1-box__pill f1-box__pill--ok' : 'f1-box__pill'} aria-label={insight?.goalToday === true ? STRINGS.f1InsightGoalMet : STRINGS.f1InsightGoalNot}>
             <span className={insight?.goalToday === true ? 'goal-dot goal-dot--ok' : 'goal-dot'} aria-hidden="true">
@@ -123,8 +126,8 @@ export function F1HouseholdBox({ clientPromise, accountId, amwayCode, now = real
           <span className={progress.streak > 0 ? 'f1-box__pill f1-box__pill--fire' : 'f1-box__pill'}>{streakDaysLabel(progress.streak)}</span>
         </div>
       )}
-      {progress !== null && (insight === null || insight.lastSeenAt === null) && <p className="f1-box__progress">{householdProgressLabel(progress)}</p>}
-      {insight !== null && insight.lastSeenAt !== null && (
+      {!never && progress !== null && (insight === null || insight.lastSeenAt === null) && <p className="f1-box__progress">{householdProgressLabel(progress)}</p>}
+      {!never && insight !== null && insight.lastSeenAt !== null && (
         <ul className="f1-box__insight" aria-label={STRINGS.f1InsightTasks}>
           <li className="f1-box__fact">
             {STRINGS.f1InsightActiveDays} <strong>{insight.activeDays7d}/7</strong> ngày
@@ -146,15 +149,15 @@ export function F1HouseholdBox({ clientPromise, accountId, amwayCode, now = real
           </li>
         </ul>
       )}
-      {activity !== null && (
+      {!never && activity !== null && (
         <p className="message message--warn" role="status">
           {activity}
         </p>
       )}
-      <p className="group-house__updated">
+      {!never && <p className="group-house__updated">
         {household.numbers === null ? groupUpdatedLabel(group.loadedAt) : groupUpdatedLabel(household.numbers.updatedAt)}
         {stale && !navigator.onLine ? ` · ${STRINGS.f1BoxOffline}` : ''}
-      </p>
+      </p>}
       {household.members.some((m) => m.phone !== null) && (
         <ul className="f1-box__logins" aria-label={STRINGS.f1BoxLogin}>
           {household.members

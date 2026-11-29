@@ -1,5 +1,5 @@
 /**
- * Huy hiệu (story 046): the badge catalog (150 tiers; 285 since story 083), the metrics computed from the log and the
+ * Huy hiệu (story 046): the badge catalog (150 tiers; 295 since story 085), the metrics computed from the log and the
  * achieved tiers. Fixed instants and time zone.
  */
 import { describe, expect, it } from 'vitest';
@@ -38,9 +38,9 @@ const goalDay = (d: number, id = `l${d}`) => [lesson(d, 'why-start'), task(d, 'c
 describe('catalog', () => {
   const parsed = parseBadges(badgesJson, LOADED_STAGES, LOADED_LESSONS.lessons);
 
-  it('has 285 badges (tiers) on unique cards with known icons and groups', () => {
+  it('has 295 badges (tiers) on unique cards with known icons and groups', () => {
     expect(parsed.problems).toEqual([]);
-    expect(parsed.defs.reduce((sum, d) => sum + d.thresholds.length, 0)).toBe(285);
+    expect(parsed.defs.reduce((sum, d) => sum + d.thresholds.length, 0)).toBe(295);
     expect(new Set(parsed.defs.map((d) => d.id)).size).toBe(parsed.defs.length);
     for (const d of parsed.defs) {
       expect(Object.hasOwn(LESSON_ICONS, d.icon), d.id).toBe(true);

@@ -1,0 +1,8 @@
+Reviewed-Content-Hash: src/ui/ready-gate.tsx 830c21ecbedf9a95c7e581e4c7fd9b2b71e091c5
+Reviewed-Content-Hash: src/ui/screens/settings-screen.tsx a7c531d69527cffbf16f168ef60c8f4afdcb12fe
+Reviewed-Content-Hash: src/ui/screens/household-screen.tsx d91111af336656aa007aca1dde07b52f54d37390
+Reviewed-Content-Hash: src/ui/screens/upline-request-card.tsx 9679c07cbd4dfc5f81d263d9d2ef0ead92e60a1f
+Reviewed-Content-Hash: src/ui/screens/friend-share-card.tsx 68c75f9651ce85a2aa0fba47a0a6fdbc922d4da4
+Reviewed-Content-Hash: src/ui/screens/push-card.tsx c51be5ee6c1aa3cf8da1fd42de3b76153c1cbb80
+Reviewed-Content-Hash: src/ui/styles.css 9dee22e67cfe3071c6289bc85db5ad8012014c81
+Reviewed-Content-Hash: src/config/game-config.json bcadd7ac59bc09d0bbe98b1c54b371582bd656e2

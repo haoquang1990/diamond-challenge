@@ -43,6 +43,9 @@ export interface PersonTaskDef {
   readonly repeatable: boolean;
   /** Label this task gives the person, if any. */
   readonly label?: PersonLabel;
+  /** Story 085: quick choices shown above the note (one may be picked), and their question. */
+  readonly quickNotes?: readonly string[];
+  readonly quickNotesPrompt?: string;
 }
 
 /** A validated country calling code (config `countryCodes`); the first is the default. */
@@ -287,7 +290,7 @@ export function parsePersonTasks(raw: unknown): { tasks: readonly PersonTaskDef[
       problems.push(`${where}: needs a non-empty id and name`);
       return;
     }
-    const { id, name, xp, repeatable, label } = item;
+    const { id, name, xp, repeatable, label, quickNotes, quickNotesPrompt } = item;
     if (typeof xp !== 'number' || !Number.isInteger(xp) || xp < 0) {
       problems.push(`${where} (${id}): xp must be an integer >= 0`);
       return;
@@ -299,7 +302,23 @@ export function parsePersonTasks(raw: unknown): { tasks: readonly PersonTaskDef[
     if (repeatable !== undefined && typeof repeatable !== 'boolean') problems.push(`${where} (${id}): repeatable must be a boolean`);
     if (label !== undefined && label !== 'KH' && label !== 'NPP') problems.push(`${where} (${id}): label must be 'KH' or 'NPP'`);
     seen.add(id);
-    const def = { id, name, xp, repeatable: repeatable === true };
+    let quick: string[] | undefined;
+    if (quickNotes !== undefined) {
+      if (!Array.isArray(quickNotes)) problems.push(`${where} (${id}): quickNotes must be a list of strings`);
+      else {
+        quick = (quickNotes as unknown[]).filter(isNonEmptyString);
+        if (quick.length !== quickNotes.length) problems.push(`${where} (${id}): quickNotes entries must be non-empty strings`);
+        if (quick.length === 0) quick = undefined;
+      }
+    }
+    const def = {
+      id,
+      name,
+      xp,
+      repeatable: repeatable === true,
+      ...(quick === undefined ? {} : { quickNotes: quick }),
+      ...(quick !== undefined && isNonEmptyString(quickNotesPrompt) ? { quickNotesPrompt } : {}),
+    };
     tasks.push(label === 'KH' || label === 'NPP' ? { ...def, label } : def);
   });
   return { tasks, problems };
