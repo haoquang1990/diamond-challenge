@@ -1,5 +1,5 @@
 /**
- * Huy hiệu (story 046): the badge catalog (150 tiers; 295 since story 085), the metrics computed from the log and the
+ * Huy hiệu (story 046): the badge catalog (150 tiers; 296 since story 089), the metrics computed from the log and the
  * achieved tiers. Fixed instants and time zone.
  */
 import { describe, expect, it } from 'vitest';
@@ -38,9 +38,9 @@ const goalDay = (d: number, id = `l${d}`) => [lesson(d, 'why-start'), task(d, 'c
 describe('catalog', () => {
   const parsed = parseBadges(badgesJson, LOADED_STAGES, LOADED_LESSONS.lessons);
 
-  it('has 295 badges (tiers) on unique cards with known icons and groups', () => {
+  it('has 296 badges (tiers) on unique cards with known icons and groups', () => {
     expect(parsed.problems).toEqual([]);
-    expect(parsed.defs.reduce((sum, d) => sum + d.thresholds.length, 0)).toBe(295);
+    expect(parsed.defs.reduce((sum, d) => sum + d.thresholds.length, 0)).toBe(296);
     expect(new Set(parsed.defs.map((d) => d.id)).size).toBe(parsed.defs.length);
     for (const d of parsed.defs) {
       expect(Object.hasOwn(LESSON_ICONS, d.icon), d.id).toBe(true);
@@ -170,5 +170,16 @@ describe('counting badges start small', () => {
       const head = b.thresholds.slice(0, 3).join(',');
       expect(['1,2,3', '2,3,5'], b.id).toContain(head);
     }
+  });
+});
+
+// Story 089: "Khởi đầu vững vàng" when all the first steps are rewarded.
+describe('onboarding badge', () => {
+  it('counts the distinct rewarded steps, mine only, and has one tier at 5', () => {
+    const steps = ['install', 'push', 'contacts', 'activity', 'lesson'].map((id) => ev('onboarding_step', at(20), { stepId: id, xp: 10 }));
+    const m = computeBadgeMetrics([...steps, steps[0]!, ev('onboarding_step', at(20), { stepId: 'push', xp: 10 }, 'minh')], new Date(at(24, 12)), TZ, DEPS({ others: new Set(['minh']) }));
+    expect(m.get('onboardingSteps')).toBe(5);
+    const b = (badgesJson.badges as { id: string; name: string; metric: string; thresholds: number[] }[]).find((x) => x.metric === 'onboardingSteps');
+    expect(b).toMatchObject({ name: 'Khởi đầu vững vàng', thresholds: [5] });
   });
 });

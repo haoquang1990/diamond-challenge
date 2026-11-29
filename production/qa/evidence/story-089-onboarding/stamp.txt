@@ -1,0 +1,12 @@
+Reviewed-Content-Hash: src/domain/onboarding.ts 994e6de7638fa6253d55903ab43a1ab07ca6c2ca
+Reviewed-Content-Hash: src/ui/screens/onboarding-card.tsx b01c659ae26843a9bc17cab45b0b19fbe8df40a5
+Reviewed-Content-Hash: src/ui/screens/today-screen.tsx 3188c41eb5f1a92b0a64dd1a4a4b7b5107d1faf7
+Reviewed-Content-Hash: src/ui/strings.ts 738a9be726afe2d3820dd1a49e28eb536d24f89a
+Reviewed-Content-Hash: src/ui/achievements-helpers.ts c4552f15c6736cbda51083b13fd2f6f51ff227cd
+Reviewed-Content-Hash: src/ui/styles.css fb962e1719be7e35b0a4a7994327169faac38cf0
+Reviewed-Content-Hash: src/data/event-store.ts f9cef339f9a0894686c4e39566969e7ae2a39364
+Reviewed-Content-Hash: src/data/progress-sync.ts 778bbc45fca07d600944145cac0abe06dc3d7757
+Reviewed-Content-Hash: src/domain/badges.ts 99afebd14e52fd432b55a64414e1249ebb164c76
+Reviewed-Content-Hash: src/content/badges.json ca56ca6c2b0865cebb4434d8cfcd67c42be0e092
+Reviewed-Content-Hash: src/config/game-config.json 170d5a95ac28dc324b5e45b94e8ac16918822ad6
+Reviewed-Content-Hash: supabase/migrations/20261129070000_onboarding_step.sql 9719d7b7a905cbade6927a0fa7ed823fb15a30ee

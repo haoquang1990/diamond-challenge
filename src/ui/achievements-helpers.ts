@@ -8,6 +8,7 @@ import type { AchievedItem, AchievementDeps, AchievementItem, AchievementsConfig
 import { computePeopleStats, derivePeople } from '../domain/people';
 import { computeProgress } from '../domain/progress';
 import { computeStageProgress } from '../domain/stages';
+import type { OnboardingStepId } from '../domain/onboarding';
 import {
   STRINGS,
   achievementsDailyGoalLabel,
@@ -73,6 +74,11 @@ export interface NamedDef {
  */
 export function toastNameFor(event: LogEvent, tasks: readonly NamedDef[], activityTypes: readonly NamedDef[]): string {
   if (event.type === 'lesson_completed') return STRINGS.toastLesson;
+  // Story 089: "+10 XP · 🔔 Bật thông báo".
+  if (event.type === 'onboarding_step') {
+    const step = STRINGS.onboardingSteps[event.payload.stepId as OnboardingStepId] as { readonly label: string } | undefined;
+    if (step !== undefined) return step.label;
+  }
   if (event.type === 'activity_logged') {
     const taskId = event.payload.taskId;
     if (typeof taskId === 'string') {

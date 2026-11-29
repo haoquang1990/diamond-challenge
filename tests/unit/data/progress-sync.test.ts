@@ -23,6 +23,12 @@ function ev(id: string, type: EventType, payload: EventPayload, syncedAt: string
 const byIdOf = (events: readonly LogEvent[]) => new Map(events.map((e) => [e.id, e]));
 
 describe('isPersonalProgressEvent', () => {
+  // Story 089: an onboarding step reward and the collapsed card follow the account.
+  it('accepts an onboarding_step and the onboardingCollapsed setting', () => {
+    expect(isPersonalProgressEvent(ev('a', 'onboarding_step', { stepId: 'push', xp: 10 }), new Map())).toBe(true);
+    expect(isPersonalProgressEvent(ev('a', 'settings_changed', { onboardingCollapsed: true }), new Map())).toBe(true);
+  });
+
   it('accepts a lesson_completed', () => {
     expect(isPersonalProgressEvent(ev('a', 'lesson_completed', { lessonId: 'l1', xp: 10 }), new Map())).toBe(true);
   });

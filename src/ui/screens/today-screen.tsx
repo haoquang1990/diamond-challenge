@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import gameConfig from '../../config/game-config.json';
 import type { EventStore } from '../../data/event-store';
 import { computeProgress, otherMemberIds, readXpGoal } from '../../domain/progress';
+import { OnboardingCard } from './onboarding-card';
 import type { Progress, ProgressConfig } from '../../domain/progress';
 import type { StageDef } from '../../domain/stages';
 import { nextReminderAt, parseReminderConfig, readReminderSettings, reminderMissing, shouldShowReminder } from '../../domain/reminders';
@@ -91,6 +92,8 @@ const DEFAULT_PERMISSION = browserNotificationPlatform().permission;
 function realNow(): Date {
   return new Date();
 }
+
+const NO_ONBOARDING_MEMBERS: ReadonlySet<string> = new Set();
 
 /**
  * Màn Hôm nay: the default screen (brief MVP feature 5, story 004).
@@ -261,12 +264,7 @@ export function TodayScreen({
         </div>
       )}
 
-      {state.kind === 'ready' && state.isNewUser && (
-        <section className="card card--welcome">
-          <h2 className="card__title">{STRINGS.welcomeTitle}</h2>
-          <p className="card__body">{STRINGS.welcomeBody}</p>
-        </section>
-      )}
+      {/* Story 089: the welcome line now opens "Bắt đầu với Diamond" (below the goal card). */}
 
       {state.kind === 'ready' &&
         (goalMet ? (
@@ -284,6 +282,18 @@ export function TodayScreen({
             {...(onOpenWork === undefined ? {} : { onWork: onOpenWork })}
           />
         ))}
+
+      {state.kind === 'ready' && (
+        <OnboardingCard
+          eventStore={eventStore}
+          memberIds={memberIds ?? NO_ONBOARDING_MEMBERS}
+          refreshKey={refreshKey}
+          onRewarded={reload}
+          onLearn={onLearn}
+          {...(onOpenSettings === undefined ? {} : { onOpenSettings })}
+          {...(onOpenWork === undefined ? {} : { onOpenWork })}
+        />
+      )}
 
       {groupCard}
 
