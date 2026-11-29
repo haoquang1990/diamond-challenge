@@ -464,7 +464,7 @@
           "options": [
             "Sản phẩm, sức khoẻ, sắc đẹp",
             "Sáng, trưa, chiều",
-            "Bán hàng, chăm sóc khách hàng, bảo trợ",
+            "Bán hàng, chăm sóc, bảo trợ",
             "Sẵn sàng, siêng năng, say mê"
           ],
           "correctIndex": 2,
@@ -6080,7 +6080,7 @@
         {
           "prompt": "3S gồm những gì?",
           "options": [
-            "Bán hàng, chăm sóc khách hàng, bảo trợ",
+            "Bán hàng, chăm sóc, bảo trợ",
             "Sản phẩm, sổ sách, sự kiện",
             "Sản phẩm, sức khoẻ, sắc đẹp",
             "Sáng, trưa, chiều"
@@ -6100,15 +6100,15 @@
           "explanation": "Người bảo trợ giúp người mới đi những bước đầu."
         },
         {
-          "prompt": "Vì sao chăm sóc khách hàng nằm trong 3S?",
+          "prompt": "Vì sao chăm sóc nằm trong 3S?",
           "options": [
             "Để bán được giá cao",
             "Không quan trọng",
-            "Khách được chăm sóc thì dùng lâu dài",
+            "Người được chăm sóc thì gắn bó lâu dài",
             "Để khách đặt hàng nhiều hơn mỗi lần"
           ],
           "correctIndex": 2,
-          "explanation": "Bán tạo thị trường, chăm sóc giữ thị trường."
+          "explanation": "Bán tạo thị trường, chăm sóc giữ thị trường; chăm sóc cả khách hàng lẫn nhà phân phối."
         },
         {
           "prompt": "Có nên chỉ tập trung bán mà bỏ chăm sóc không?",
