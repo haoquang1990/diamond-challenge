@@ -39,6 +39,10 @@ describe('personal_events type check (story 070)', () => {
     await expect(insert('50000000-0000-0000-0000-000000000001', 'cheer_sent')).resolves.toBeDefined();
   });
 
+  it('accepts onboarding_step (story 089)', async () => {
+    await expect(insert('50000000-0000-0000-0000-000000000004', 'onboarding_step')).resolves.toBeDefined();
+  });
+
   it('still accepts an existing type and rejects an unknown one', async () => {
     await expect(insert('50000000-0000-0000-0000-000000000002', 'lesson_completed')).resolves.toBeDefined();
     await expect(insert('50000000-0000-0000-0000-000000000003', 'something_else')).rejects.toThrow(/personal_events_type_check/);

@@ -280,6 +280,8 @@ export function computeBadgeMetrics(events: readonly LogEvent[], now: Date, time
   m.set('f1Now', stats.f1);
   m.set('achieved30x30', stats.achieved ? 1 : 0);
   m.set('householdMembers', deps.householdMembers);
+  // Story 089: "Bắt đầu với Diamond" steps rewarded (each once).
+  m.set('onboardingSteps', new Set(mine.filter((e) => e.type === 'onboarding_step' && typeof e.payload.stepId === 'string').map((e) => e.payload.stepId as string)).size);
   void now;
   return m;
 }

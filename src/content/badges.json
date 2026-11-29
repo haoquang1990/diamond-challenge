@@ -260,6 +260,18 @@
       "label": "Nhận XP đầu tiên"
     },
     {
+      "id": "onboarding",
+      "group": "habits",
+      "name": "Khởi đầu vững vàng",
+      "icon": "rocket",
+      "metric": "onboardingSteps",
+      "thresholds": [
+        5
+      ],
+      "description": "Xong cả 5 bước Bắt đầu với Diamond",
+      "label": "Khởi đầu vững vàng"
+    },
+    {
       "id": "first-lesson",
       "group": "learn",
       "name": "Bài học đầu tiên",

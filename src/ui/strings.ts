@@ -1,6 +1,8 @@
 import { formatE164 } from '../domain/people';
 import type { AuthFailure, PasswordProblem } from '../data/auth-service';
 import type { SyncFailure } from '../data/contact-sync';
+import { ONBOARDING } from '../domain/onboarding';
+import type { OnboardingStepId } from '../domain/onboarding';
 
 /** Player-facing Vietnamese strings for the UI. No i18n framework at MVP. */
 export const STRINGS = {
@@ -24,6 +26,21 @@ export const STRINGS = {
   loadError: 'Không tải được tiến độ. Thử lại nhé.',
   retry: 'Thử lại',
   welcomeTitle: 'Chào mừng bạn!',
+  // Story 089: "Bắt đầu với Diamond".
+  onboardingTitle: 'Bắt đầu với Diamond',
+  onboardingCount: (done: number, total: number) => `${done}/${total} bước`,
+  onboardingIntro: (total: number) => `Mỗi ngày: 1 bài Học + 1 việc Làm và đủ XP để giữ chuỗi. Bắt đầu với ${total} bước dưới đây, mỗi bước +${ONBOARDING.xp} XP, xong cả ${total} nhận huy hiệu "Khởi đầu vững vàng".`,
+  onboardingNext: (label: string) => `Tiếp theo: ${label}`,
+  onboardingDoneLine: (names: readonly string[], count: number) => `✓ Đã xong: ${names.join(' · ')} (+${count * ONBOARDING.xp} XP)`,
+  onboardingCollapse: 'Thu gọn ▲',
+  onboardingExpand: 'Mở rộng ▼',
+  onboardingSteps: {
+    install: { label: '📲 Đưa app ra màn hình chính', short: 'cài app', action: 'Cài' },
+    push: { label: '🔔 Bật thông báo', short: 'bật thông báo', action: 'Bật' },
+    contacts: { label: `👤 Thêm ${ONBOARDING.contactsNeeded} người vào danh sách`, short: `${ONBOARDING.contactsNeeded} người`, action: 'Thêm' },
+    activity: { label: '📞 Ghi hoạt động đầu tiên', short: 'hoạt động đầu tiên', action: 'Làm' },
+    lesson: { label: '📖 Học bài đầu tiên', short: 'bài học đầu tiên', action: 'Học' },
+  } as Record<OnboardingStepId, { readonly label: string; readonly short: string; readonly action: string }>,
   welcomeBody: 'Mỗi ngày: 1 bài Học + 1 việc Làm và đủ XP để giữ chuỗi ngày.',
   goalTitle: 'Mục tiêu hôm nay',
   goalMetTitle: 'Đã đạt mục tiêu hôm nay!',
