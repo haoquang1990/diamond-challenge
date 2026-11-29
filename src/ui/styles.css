@@ -1410,3 +1410,6 @@ body.dialog-open { overflow: hidden; }
 /* Story 086: a screen's cards are laid out as before; hidden (but mounted) until they have loaded. */
 .ready-gate { display: contents; }
 .ready-gate--hidden { display: none; }
+
+/* Story 087: an F1 account not activated yet, in Nhóm rows. */
+.nhom-inactive { padding: 1px 8px; border-radius: 999px; background: #fff3d6; color: #a15c00; font-size: 0.75rem; font-weight: 800; }

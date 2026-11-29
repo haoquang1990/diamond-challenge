@@ -32,6 +32,8 @@ export interface NhomPerson {
   readonly tasks7d: Readonly<Record<string, number>> | null;
   readonly customers: number | null;
   readonly f1: number | null;
+  /** Story 087: false for an F1 account not activated yet; undefined when unknown. */
+  readonly activated?: boolean;
 }
 
 /** `nhom_people()` rows as {@link NhomPerson}s; malformed rows are dropped. Pure. */
@@ -98,8 +100,10 @@ export function nhomSummary(people: readonly NhomPerson[], today: string, now: D
   const met = ordered.filter((p) => metToday(p, today));
   const notMet = ordered.filter((p) => !metToday(p, today));
   const atRisk = (p: NhomPerson) => ((p.streak ?? 0) > 0 ? 0 : 1);
+  // Story 087: someone who has not activated their account cannot see a cheer yet: last.
+  const inactive = (p: NhomPerson) => (p.activated === false ? 1 : 0);
   const needs = [...notMet]
-    .sort((a, b) => atRisk(a) - atRisk(b) || rel(a) - rel(b))
+    .sort((a, b) => inactive(a) - inactive(b) || atRisk(a) - atRisk(b) || rel(a) - rel(b))
     .slice(0, limit)
     .map((p) => {
       const days = p.lastSeenAt === null ? null : Math.floor((now.getTime() - Date.parse(p.lastSeenAt)) / 86_400_000);
@@ -144,10 +148,23 @@ export function weeklyRanking(people: readonly NhomPerson[], myXpWeek: number, w
 }
 
 /** My Nhóm, or null when it cannot be read (offline, older server). */
+/** Story 087: sets `activated` from `f1_member_activation()` rows. Pure. */
+export function applyActivation(people: readonly NhomPerson[], rows: unknown): NhomPerson[] {
+  const known = new Map<string, boolean>();
+  if (Array.isArray(rows)) for (const r of rows as Record<string, unknown>[]) if (typeof r?.user_id === 'string' && typeof r.activated === 'boolean') known.set(r.user_id, r.activated);
+  return people.map((p) => (known.has(p.userId) ? { ...p, activated: known.get(p.userId) } : p));
+}
+
 export async function loadNhomPeople(client: Pick<SupabaseClient, 'rpc'>): Promise<NhomPerson[] | null> {
   try {
     const { data, error } = await client.rpc('nhom_people');
-    return error === null ? parseNhomRows(data) : null;
+    if (error !== null) return null;
+    const people = parseNhomRows(data);
+    // Story 087: whether my F1 accounts are activated (my direct F1 only, as the server allows).
+    const f1 = people.filter((p) => p.relation === 'downline').map((p) => p.userId);
+    if (f1.length === 0) return people;
+    const act = await client.rpc('f1_member_activation', { p_user_ids: f1 });
+    return act.error === null ? applyActivation(people, act.data) : people;
   } catch {
     return null;
   }

@@ -74,6 +74,14 @@ export function cheerCandidates(households: readonly GroupHousehold[], now: Date
   return sortGroup(households, now, inactiveDays).filter((h) => !h.cheeredToday);
 }
 
+/**
+ * Story 087: true when the household has members and none of them has activated their account
+ * (first sign-in with the temporary password); an unknown activation does not count. Pure.
+ */
+export function householdNeverActivated(h: GroupHousehold): boolean {
+  return h.members.length > 0 && h.members.every((m) => m.activated === false);
+}
+
 /** "N ngày chưa hoạt động" / "Chưa hoạt động lần nào", or null for an active household. */
 export function householdActivityNote(h: GroupHousehold, now: Date, inactiveDays: number): string | null {
   const status = activityStatus(h.lastActivityAt, now, inactiveDays);

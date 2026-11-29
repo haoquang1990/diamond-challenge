@@ -100,6 +100,7 @@ Theo Build order của brief: nhật ký sự kiện + XP/streak → Làm + Hôm
 | 084 | Mục tiêu hôm nay hiện số thật, không cắt ở mục tiêu | UI | Complete | N/A |
 | 085 | Hoạt động "Nâng cấp MQH" | UI | Complete | N/A |
 | 086 | Cài đặt không nháy khi mở | UI | Complete | N/A |
+| 087 | Ghi rõ "Chưa kích hoạt" trong Nhóm và ô NPP F1 | UI | Complete | N/A |
 
 > 012–014 thay mô hình giai đoạn bằng việc cần làm + nhãn KH/NPP theo phản hồi dùng thử (2026-11-04, `design/gdd/crm.md`). Thứ tự gợi ý: 012 → 013 → 014 → 011.
 

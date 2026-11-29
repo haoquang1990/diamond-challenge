@@ -1,0 +1,5 @@
+Reviewed-Content-Hash: src/data/nhom-service.ts 7a0c3a42741c40df08ceaf1c483b5d4b3d148a3d
+Reviewed-Content-Hash: src/ui/group-helpers.ts e29c1396c0834a406e985899d9e41af1d3195f6b
+Reviewed-Content-Hash: src/ui/screens/nhom-panel.tsx 99de3dddcebb3d892f0349d58c2b3bb4611724dd
+Reviewed-Content-Hash: src/ui/screens/f1-household-box.tsx 5125cfeb74c8b0fed781c52efb2b7e7c7344fef5
+Reviewed-Content-Hash: src/ui/styles.css c326bb7ddf04fd6e6a48d83a86a3e98925afb2c8

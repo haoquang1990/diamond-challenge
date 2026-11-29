@@ -216,6 +216,8 @@ export function PersonRow({ person, name, reason, onCheer, disabled, extra, met,
           )}
         </b>
         <small>
+          {/* Story 087: an F1 account not activated yet says so instead of an empty line. */}
+          {person.activated === false && <span className="nhom-inactive">{STRINGS.f1NotActivated}</span>}
           {met !== undefined && (
             <span className={met ? 'goal-dot goal-dot--ok' : 'goal-dot'} role="img" aria-label={met ? STRINGS.nhomMetToday : STRINGS.nhomNotMetShort}>
               {met ? '✓' : ''}
@@ -376,7 +378,8 @@ export function pageRow(n: NhomState, p: NhomPerson): ReactNode {
       name={n.nameOf(p)}
       reason={null}
       met={p.streak === null ? undefined : metToday(p, n.today)}
-      extra={p.xp7d === null ? STRINGS.spouseNoNumbers : STRINGS.nhomXp7d(p.xp7d)}
+      // Story 087: "Chưa kích hoạt" alone says there are no numbers yet.
+      extra={p.activated === false ? null : p.xp7d === null ? STRINGS.spouseNoNumbers : STRINGS.nhomXp7d(p.xp7d)}
       risk={n.atRisk(p)}
       onCheer={() => n.open(p)}
       disabled={n.busy || !navigator.onLine}
