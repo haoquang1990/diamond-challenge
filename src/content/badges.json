@@ -433,6 +433,27 @@
       "label": "{n} lần liên hệ"
     },
     {
+      "id": "task-relationship",
+      "group": "work",
+      "name": "Nâng cấp MQH",
+      "icon": "handshake",
+      "metric": "task:relationship",
+      "thresholds": [
+        1,
+        2,
+        3,
+        5,
+        10,
+        20,
+        30,
+        50,
+        100,
+        200
+      ],
+      "description": "Số lần Nâng cấp MQH",
+      "label": "{n} lần nâng cấp MQH"
+    },
+    {
       "id": "task-demo",
       "group": "work",
       "name": "Demo",

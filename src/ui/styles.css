@@ -1399,3 +1399,10 @@ body.dialog-open { overflow: hidden; }
 .nhom-row__name { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .nhom-row__name-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nhom-heart { flex: none; color: #ff4b4b; font-size: 0.95rem; line-height: 1; }
+
+/* Story 085: quick choices above an activity's note. */
+.quick-notes { display: flex; flex-direction: column; gap: 8px; }
+.quick-notes__prompt { margin: 0; color: var(--color-muted); font-weight: 700; font-size: 0.85rem; }
+.quick-notes__list { display: flex; flex-wrap: wrap; gap: 8px; }
+.quick-note { padding: 8px 12px; border: 2px solid #e5e5e5; border-bottom-width: 4px; border-radius: 14px; background: var(--color-surface); font: inherit; font-weight: 800; font-size: 0.9rem; color: #4b4b4b; cursor: pointer; }
+.quick-note--on { border-color: var(--color-diamond); background: var(--color-diamond-light); color: var(--color-diamond-dark); }

@@ -55,9 +55,10 @@ const one = (events: LogEvent[], id = 'a'): Person => {
 const pendingIds = (p: Person): string[] => pendingTasks(p, CONFIG).map((t) => t.id);
 
 describe('config parsing', () => {
-  it('reads the seven tasks (renamed 2026-11-23, Expo/Hội thảo added) and the country codes with no problems', () => {
+  it('reads the eight tasks (renamed 2026-11-23, Expo/Hội thảo added, Nâng cấp MQH added in story 085) and the country codes with no problems', () => {
     expect(CONFIG.tasks?.map((t) => [t.id, t.xp, t.repeatable, t.label ?? null])).toEqual([
       ['contact', 5, true, null],
+      ['relationship', 8, true, null],
       ['demo', 10, true, null],
       ['opp', 20, true, null],
       ['expo', 20, true, null],
@@ -105,13 +106,13 @@ describe('config parsing', () => {
 });
 
 describe('pendingTasks', () => {
-  it('lists all seven for a new person, in config order', () => {
-    expect(pendingIds(one([added('a')]))).toEqual(['contact', 'demo', 'opp', 'expo', 'new_customer', 'follow_up', 'new_npp']);
+  it('lists all eight for a new person, in config order', () => {
+    expect(pendingIds(one([added('a')]))).toEqual(['contact', 'relationship', 'demo', 'opp', 'expo', 'new_customer', 'follow_up', 'new_npp']);
   });
 
   it('keeps every done task in the list (crm rule 4, 2026-11-22)', () => {
     const p = one([added('a'), task('a', 'contact'), task('a', 'follow_up'), task('a', 'follow_up'), task('a', 'new_npp')]);
-    expect(pendingIds(p)).toEqual(['contact', 'demo', 'opp', 'expo', 'new_customer', 'follow_up', 'new_npp']);
+    expect(pendingIds(p)).toEqual(['contact', 'relationship', 'demo', 'opp', 'expo', 'new_customer', 'follow_up', 'new_npp']);
   });
 
   it('keeps the task after the completion is compensated', () => {
@@ -122,9 +123,9 @@ describe('pendingTasks', () => {
 
   it('keeps every task for a person with an old archive event (story 043) and ignores unknown task ids', () => {
     const p = one([added('a'), ev('person_archived', { personId: 'a' })]);
-    expect(pendingIds(p)).toHaveLength(7);
+    expect(pendingIds(p)).toHaveLength(8);
     const q = one([added('a'), ev('activity_logged', { activityType: 'gone', taskId: 'gone', xp: 1, personId: 'a' })]);
-    expect(pendingIds(q)).toHaveLength(7);
+    expect(pendingIds(q)).toHaveLength(8);
   });
 });
 
@@ -255,7 +256,7 @@ describe('legacy migration', () => {
     expect(p.label).toBe('KH');
     expect(p.doneTaskIds).toEqual(expect.arrayContaining(['contact', 'demo', 'opp']));
     // Done tasks stay in the list (crm rule 4, 2026-11-22).
-    expect(pendingIds(p)).toEqual(['contact', 'demo', 'opp', 'expo', 'new_customer', 'follow_up', 'new_npp']);
+    expect(pendingIds(p)).toEqual(['contact', 'relationship', 'demo', 'opp', 'expo', 'new_customer', 'follow_up', 'new_npp']);
   });
 
   it('downline gives NPP, other known stages give no label, unknown stages are ignored', () => {
@@ -369,7 +370,7 @@ describe('person_restored and phone', () => {
     expect(one([added('a'), arch]).archived).toBe(false);
     expect(one([added('a'), arch, rest]).archived).toBe(false);
     expect(one([added('a'), arch, rest, ev('person_archived', { personId: 'a' }, D4)]).archived).toBe(false);
-    expect(pendingIds(one([added('a'), arch, rest]))).toHaveLength(7);
+    expect(pendingIds(one([added('a'), arch, rest]))).toHaveLength(8);
   });
 
   it('phone: initial from person_added, latest person_updated wins, empty number clears', () => {

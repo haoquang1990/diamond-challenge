@@ -17,7 +17,7 @@ import {
 } from '../../domain/people';
 import type { PeopleConfig, Person, PersonPhone, PersonTaskDef } from '../../domain/people';
 import { CONTACT_STALE_DAYS, COUNTRY_CODES, NOTE_AUTOSAVE_MS, PEOPLE_CONFIG, PERSON_TASKS } from '../people-config';
-import { ADD_NAME_ID, activityInstant, contactLinks, shouldSuggestContact, buildNoteChangeEvent, buildOwnerChange, buildPersonHistory, personAddedAt, calendarDaysSince, countDoneTasks, createNoteAutosave, duplicateCodeNames, findDuplicateCodes, findPeopleWithCode, accountPhoneDiffers, formatPhone, phoneProblemText, splitE164, summarizeHistory, summaryCounts, toLocalInputValue } from '../people-helpers';
+import { ADD_NAME_ID, activityInstant, composeActivityNote, contactLinks, shouldSuggestContact, buildNoteChangeEvent, buildOwnerChange, buildPersonHistory, personAddedAt, calendarDaysSince, countDoneTasks, createNoteAutosave, duplicateCodeNames, findDuplicateCodes, findPeopleWithCode, accountPhoneDiffers, formatPhone, phoneProblemText, splitE164, summarizeHistory, summaryCounts, toLocalInputValue } from '../people-helpers';
 import type { ContactTap, HistoryEntry, NoteAutosave, NoteSaveState, OwnerChoice } from '../people-helpers';
 
 /** Task id of "Liên hệ" (story 075 suggestion). */
@@ -212,9 +212,15 @@ interface ActivityDialogProps {
   readonly onCancel: () => void;
 }
 
-/** Popup to log one task: optional note, date and time (default now), Confirm / Cancel. */
+/**
+ * Popup to log one task: optional quick choice (story 085), optional note, date and time (default
+ * now), Confirm / Cancel.
+ */
 function ActivityDialog({ task, noteMaxLength, backdateDays, busy, error, onConfirm, onCancel }: ActivityDialogProps) {
   const [note, setNote] = useState('');
+  const [quick, setQuick] = useState<string | null>(null);
+  // The picked choice and " · " are saved before the note, so they share its length limit.
+  const typedMax = quick === null ? noteMaxLength : Math.max(0, noteMaxLength - quick.length - 3);
   const [initialWhen] = useState(() => toLocalInputValue(new Date()));
   const [when, setWhen] = useState(initialWhen);
   const chosen = new Date(when);
@@ -226,10 +232,34 @@ function ActivityDialog({ task, noteMaxLength, backdateDays, busy, error, onConf
       <p className="popup__body">
         <strong>{xpLabel(task.xp)}</strong>
       </p>
+      {task.quickNotes !== undefined && (
+        <div className="popup__field quick-notes" role="group" aria-label={task.quickNotesPrompt ?? task.name}>
+          {task.quickNotesPrompt !== undefined && <p className="quick-notes__prompt">{task.quickNotesPrompt}</p>}
+          <div className="quick-notes__list">
+            {task.quickNotes.map((q) => (
+              <button
+                key={q}
+                type="button"
+                className={q === quick ? 'quick-note quick-note--on' : 'quick-note'}
+                aria-pressed={q === quick}
+                onClick={() => {
+                  const next = q === quick ? null : q;
+                  setQuick(next);
+                  const max = next === null ? noteMaxLength : Math.max(0, noteMaxLength - next.length - 3);
+                  setNote((n) => n.slice(0, max));
+                }}
+                disabled={busy}
+              >
+                {q}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       <label className="note popup__field">
         <span className="note__label">{STRINGS.activityNoteLabel}</span>
-        <textarea className="note__input" rows={3} maxLength={noteMaxLength} value={note} onChange={(e) => setNote(e.target.value)} disabled={busy} />
-        <span className="popup__counter">{noteCounterLabel(note.length, noteMaxLength)}</span>
+        <textarea className="note__input" rows={3} maxLength={typedMax} value={note} onChange={(e) => setNote(e.target.value)} disabled={busy} />
+        <span className="popup__counter">{noteCounterLabel(note.length, typedMax)}</span>
       </label>
       <label className="note popup__field">
         <span className="note__label">{STRINGS.activityDateTimeLabel}</span>
@@ -249,7 +279,7 @@ function ActivityDialog({ task, noteMaxLength, backdateDays, busy, error, onConf
         <button type="button" className="button button--secondary" onClick={onCancel} disabled={busy}>
           {STRINGS.activityCancel}
         </button>
-        <button type="button" className="button button--primary" onClick={() => onConfirm(note, activityInstant(when, initialWhen, new Date()))} disabled={busy || problem !== null}>
+        <button type="button" className="button button--primary" onClick={() => onConfirm(composeActivityNote(quick, note), activityInstant(when, initialWhen, new Date()))} disabled={busy || problem !== null}>
           {STRINGS.activityConfirm}
         </button>
       </div>
