@@ -29,6 +29,15 @@ describe('Nâng cấp MQH task', () => {
   });
 });
 
+// Story 088: Demo has quick choices too: which product was shown.
+describe('Demo quick choices', () => {
+  it('asks which product was shown, with the main product lines', () => {
+    const demo = parsePersonTasks(gameConfig.personTasks).tasks.find((t) => t.id === 'demo');
+    expect(demo?.quickNotesPrompt).toBe('Demo sản phẩm gì?');
+    expect(demo?.quickNotes).toEqual(['💊 Thực phẩm bổ sung', '💄 Mỹ phẩm, chăm sóc da', '🧴 Hoá phẩm gia dụng', '💧 Máy lọc nước', '🌬️ Máy lọc không khí', '✏️ Khác']);
+  });
+});
+
 describe('composeActivityNote', () => {
   it('puts the quick choice before the note', () => {
     expect(composeActivityNote('🎁 Tặng quà', '  hộp bánh  ')).toBe('🎁 Tặng quà · hộp bánh');
