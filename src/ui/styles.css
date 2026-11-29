@@ -1406,3 +1406,7 @@ body.dialog-open { overflow: hidden; }
 .quick-notes__list { display: flex; flex-wrap: wrap; gap: 8px; }
 .quick-note { padding: 8px 12px; border: 2px solid #e5e5e5; border-bottom-width: 4px; border-radius: 14px; background: var(--color-surface); font: inherit; font-weight: 800; font-size: 0.9rem; color: #4b4b4b; cursor: pointer; }
 .quick-note--on { border-color: var(--color-diamond); background: var(--color-diamond-light); color: var(--color-diamond-dark); }
+
+/* Story 086: a screen's cards are laid out as before; hidden (but mounted) until they have loaded. */
+.ready-gate { display: contents; }
+.ready-gate--hidden { display: none; }

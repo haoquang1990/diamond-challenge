@@ -12,6 +12,7 @@ import { readSoundEnabled } from '../achievements-helpers';
 import { ACHIEVEMENTS_CONFIG } from '../achievements-overlay';
 import { setSoundEnabled } from '../play-ting';
 import { InstallGuideCard } from './install-guide-card';
+import { ReadyGate, ReadySignal } from '../ready-gate';
 import { authFailureText, contactSyncLastSyncedLabel, STRINGS, syncFailureText } from '../strings';
 import { selectEventsToPush } from '../../data/contact-sync';
 import { selectProgressToPush } from '../../data/progress-sync';
@@ -471,6 +472,16 @@ export function SettingsScreen({
         <h1 className="screen__title">{STRINGS.settingsTitle}</h1>
       </header>
 
+      {/* Story 086: shown once its cards have loaded (at most `settingsRevealMaxMs`), not card by card. */}
+      <ReadyGate
+        maxMs={gameConfig.settingsRevealMaxMs}
+        placeholder={
+          <p className="message" role="status">
+            {STRINGS.loading}
+          </p>
+        }
+      >
+      <ReadySignal ready={state.kind !== 'loading'} />
       {accountSection !== undefined && (
         <>
           <h2 className="settings-group">{STRINGS.settingsGroupAccount}</h2>
@@ -700,7 +711,7 @@ export function SettingsScreen({
           )}
         </section>
       )}
-
+      </ReadyGate>
     </main>
   );
 }

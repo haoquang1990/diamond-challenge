@@ -166,6 +166,7 @@
   "contactStaleDays": 14,
   "noteAutosaveMs": 1000,
   "badgeTiersVersion": 2,
+  "settingsRevealMaxMs": 1500,
   "cheersPerDay": 3,
   "cheerMessages": [
     "Cố lên, mình tin bạn làm được!",

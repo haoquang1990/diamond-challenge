@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { STRINGS } from '../strings';
+import { useReadySignal } from '../ready-gate';
 
 /** Props for {@link FriendShareCard}. */
 export interface FriendShareCardProps {
@@ -18,12 +19,14 @@ type Share = { readonly tasks: boolean; readonly counts: boolean };
 export function FriendShareCard({ clientPromise, accountId }: FriendShareCardProps) {
   const [share, setShare] = useState<Share | null>(null);
   const [error, setError] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   useEffect(() => {
     let cancelled = false;
     void clientPromise
       .then((c) => c.from('friend_share').select('tasks, counts').eq('user_id', accountId).maybeSingle())
       .then(({ data, error: e }) => {
         if (cancelled) return;
+        setLoaded(true);
         const row = data as { tasks?: unknown; counts?: unknown } | null;
         setShare(e === null ? { tasks: row?.tasks === true, counts: row?.counts === true } : null);
       });
@@ -32,6 +35,8 @@ export function FriendShareCard({ clientPromise, accountId }: FriendShareCardPro
     };
   }, [clientPromise, accountId]);
 
+  // Story 086: Cài đặt waits for this card before showing.
+  useReadySignal(loaded);
   const toggle = async (key: keyof Share) => {
     if (share === null) return;
     const next = { ...share, [key]: !share[key] };
