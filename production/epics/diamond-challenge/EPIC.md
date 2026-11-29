@@ -97,6 +97,7 @@ Theo Build order của brief: nhật ký sự kiện + XP/streak → Làm + Hôm
 | 081 | Nút Cài đặt ở ngoài cùng bên phải | UI | Complete | N/A |
 | 082 | Mốc "Mở rộng danh sách" dày lúc đầu, số tròn | Config/Data | Complete | N/A |
 | 083 | Mốc huy hiệu bắt đầu 1, 2, 3, 5 và ghi nhận lặng lẽ | Config/Data | Complete | N/A |
+| 084 | Mục tiêu hôm nay hiện số thật, không cắt ở mục tiêu | UI | Complete | N/A |
 
 > 012–014 thay mô hình giai đoạn bằng việc cần làm + nhãn KH/NPP theo phản hồi dùng thử (2026-11-04, `design/gdd/crm.md`). Thứ tự gợi ý: 012 → 013 → 014 → 011.
 
