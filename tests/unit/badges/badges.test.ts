@@ -194,3 +194,14 @@ describe('stage badge icons', () => {
     expect(new Set(stageDefs.map((d) => d.icon)).size).toBe(stageDefs.length);
   });
 });
+
+// 2026-12-02: every badge card has its own icon.
+describe('one icon per badge', () => {
+  it('gives each card a distinct, known icon', () => {
+    const parsed = parseBadges(badgesJson, LOADED_STAGES, LOADED_LESSONS.lessons);
+    const icons = parsed.defs.map((d) => d.icon);
+    const dup = icons.filter((icon, i) => icons.indexOf(icon) !== i);
+    expect(dup).toEqual([]);
+    for (const icon of icons) expect(LESSON_ICONS[icon], icon).toBeDefined();
+  });
+});
