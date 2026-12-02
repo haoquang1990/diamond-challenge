@@ -142,6 +142,8 @@ export const STRINGS = {
   peopleTitle: 'Làm',
   peoplePrompt: 'Chọn một người để làm việc tiếp theo.',
   peopleLoadError: 'Không tải được danh sách người. Thử lại nhé.',
+  searchClear: 'Xoá tìm kiếm',
+  quickNotesMulti: 'chọn được nhiều',
   searchLabel: 'Tìm tên',
   searchPlaceholder: 'Tìm tên…',
   searchNoMatch: 'Không tìm thấy ai có tên này.',

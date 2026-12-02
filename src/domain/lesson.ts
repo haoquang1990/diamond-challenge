@@ -368,3 +368,18 @@ export function xpForCompletion(
 ): number {
   return isLessonCompletedToday(events, lesson.id, now, timeZone) ? 0 : lesson.xp;
 }
+
+/** Story 092: the questions of a lesson in order, each asked once to start with. Pure. */
+export function firstQueue(count: number): number[] {
+  return Array.from({ length: count }, (_, i) => i);
+}
+
+/**
+ * Story 092 (cách A): after answering `queue[pos]`, a wrong answer puts that question again at the
+ * end; `next` is the position to ask, or null when the lesson is done (every question answered
+ * right at least once). Pure.
+ */
+export function advanceQueue(queue: readonly number[], pos: number, correct: boolean): { readonly queue: number[]; readonly next: number | null } {
+  const q = correct ? [...queue] : [...queue, queue[pos] as number];
+  return { queue: q, next: pos + 1 < q.length ? pos + 1 : null };
+}

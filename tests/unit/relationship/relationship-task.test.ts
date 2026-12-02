@@ -39,10 +39,22 @@ describe('Demo quick choices', () => {
 });
 
 describe('composeActivityNote', () => {
-  it('puts the quick choice before the note', () => {
-    expect(composeActivityNote('🎁 Tặng quà', '  hộp bánh  ')).toBe('🎁 Tặng quà · hộp bánh');
-    expect(composeActivityNote('🎁 Tặng quà', '')).toBe('🎁 Tặng quà');
-    expect(composeActivityNote(null, 'chỉ ghi chú')).toBe('chỉ ghi chú');
-    expect(composeActivityNote(null, '  ')).toBe('');
+  it('puts the quick choices before the note', () => {
+    expect(composeActivityNote(['🎁 Tặng quà'], '  hộp bánh  ')).toBe('🎁 Tặng quà · hộp bánh');
+    expect(composeActivityNote(['🎁 Tặng quà'], '')).toBe('🎁 Tặng quà');
+    expect(composeActivityNote([], 'chỉ ghi chú')).toBe('chỉ ghi chú');
+    expect(composeActivityNote([], '  ')).toBe('');
+  });
+  // 2026-12-02: Demo may name several products at once.
+  it('joins several choices with commas', () => {
+    expect(composeActivityNote(['💧 Máy lọc nước', '🦴 Canxi'], 'cả nhà')).toBe('💧 Máy lọc nước, 🦴 Canxi · cả nhà');
+  });
+});
+
+describe('several quick choices', () => {
+  it('Demo allows several, Nâng cấp MQH one', () => {
+    const tasks = parsePersonTasks(gameConfig.personTasks).tasks;
+    expect(tasks.find((t) => t.id === 'demo')?.quickNotesMulti).toBe(true);
+    expect(tasks.find((t) => t.id === 'relationship')?.quickNotesMulti).toBeUndefined();
   });
 });

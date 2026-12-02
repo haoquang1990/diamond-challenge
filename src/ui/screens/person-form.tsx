@@ -218,9 +218,10 @@ interface ActivityDialogProps {
  */
 function ActivityDialog({ task, noteMaxLength, backdateDays, busy, error, onConfirm, onCancel }: ActivityDialogProps) {
   const [note, setNote] = useState('');
-  const [quick, setQuick] = useState<string | null>(null);
-  // The picked choice and " · " are saved before the note, so they share its length limit.
-  const typedMax = quick === null ? noteMaxLength : Math.max(0, noteMaxLength - quick.length - 3);
+  const [quick, setQuick] = useState<readonly string[]>([]);
+  // The picked choices and " · " are saved before the note, so they share its length limit.
+  const prefixLength = (picked: readonly string[]) => (picked.length === 0 ? 0 : picked.join(', ').length + 3);
+  const typedMax = Math.max(0, noteMaxLength - prefixLength(quick));
   const [initialWhen] = useState(() => toLocalInputValue(new Date()));
   const [when, setWhen] = useState(initialWhen);
   const chosen = new Date(when);
@@ -234,19 +235,25 @@ function ActivityDialog({ task, noteMaxLength, backdateDays, busy, error, onConf
       </p>
       {task.quickNotes !== undefined && (
         <div className="popup__field quick-notes" role="group" aria-label={task.quickNotesPrompt ?? task.name}>
-          {task.quickNotesPrompt !== undefined && <p className="quick-notes__prompt">{task.quickNotesPrompt}</p>}
+          {task.quickNotesPrompt !== undefined && (
+            <p className="quick-notes__prompt">
+              {task.quickNotesPrompt}
+              {task.quickNotesMulti === true && <span className="quick-notes__multi"> · {STRINGS.quickNotesMulti}</span>}
+            </p>
+          )}
           <div className="quick-notes__list">
             {task.quickNotes.map((q) => (
               <button
                 key={q}
                 type="button"
-                className={q === quick ? 'quick-note quick-note--on' : 'quick-note'}
-                aria-pressed={q === quick}
+                className={quick.includes(q) ? 'quick-note quick-note--on' : 'quick-note'}
+                aria-pressed={quick.includes(q)}
                 onClick={() => {
-                  const next = q === quick ? null : q;
+                  // Demo (quickNotesMulti) toggles each product; others keep one choice. Order follows the list.
+                  const on = quick.includes(q);
+                  const next = task.quickNotesMulti === true ? (task.quickNotes ?? []).filter((x) => (x === q ? !on : quick.includes(x))) : on ? [] : [q];
                   setQuick(next);
-                  const max = next === null ? noteMaxLength : Math.max(0, noteMaxLength - next.length - 3);
-                  setNote((n) => n.slice(0, max));
+                  setNote((n) => n.slice(0, Math.max(0, noteMaxLength - prefixLength(next))));
                 }}
                 disabled={busy}
               >

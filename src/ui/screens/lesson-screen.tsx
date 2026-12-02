@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type { EventStore, LogEvent } from '../../data/event-store';
 import {
+  advanceQueue,
   computeLessonResult,
+  firstQueue,
   gradeAnswer,
   isMatchQuestion,
   isOrderQuestion,
@@ -49,7 +51,12 @@ type ViewState =
       readonly kind: 'question';
       readonly lesson: Lesson;
       readonly index: number;
+      /** Story 092: first answers by question index (the score and "Hoàn hảo" read these). */
       readonly answers: readonly LessonAnswer[];
+      /** Story 092: question indices to ask; a wrong one is added again at the end. */
+      readonly queue: readonly number[];
+      /** Position in `queue` of the current question. */
+      readonly pos: number;
       /** Answer to the current question, or null before answering/checking. */
       readonly selected: LessonAnswer | null;
       /** Order/match questions: display order of the step pool or right items (empty otherwise). */
@@ -131,7 +138,7 @@ export function LessonScreen({
   }
 
   /** Fresh view state for question `index` of `lesson` (shuffles order steps and match items). */
-  function questionView(lesson: Lesson, index: number, answers: readonly LessonAnswer[]): ViewState {
+  function questionView(lesson: Lesson, index: number, answers: readonly LessonAnswer[], queue: readonly number[] = firstQueue(lesson.questions.length), pos = index): ViewState {
     const question = lesson.questions[index];
     let shuffled: number[] = [];
     let links: (number | null)[] = [];
@@ -141,15 +148,20 @@ export function LessonScreen({
       shuffled = shuffledStepOrder(question.pairs.length, random);
       links = question.pairs.map(() => null);
     }
-    return { kind: 'question', lesson, index, answers, selected: null, shuffled, placed: [], links, pendingLeft: null, saving: false, error: null };
+    return { kind: 'question', lesson, index, answers, queue, pos, selected: null, shuffled, placed: [], links, pendingLeft: null, saving: false, error: null };
   }
 
   async function advance(): Promise<void> {
     if (view.kind !== 'question' || view.selected === null || view.saving) return;
-    const { lesson, index } = view;
-    const answers = [...view.answers, view.selected];
-    if (index + 1 < lesson.questions.length) {
-      setView(questionView(lesson, index + 1, answers));
+    const { lesson, index, queue, pos } = view;
+    const question = lesson.questions[index];
+    // Story 092 (cách A): the first answer counts for the score; a wrong question comes back at the
+    // end until it is answered right, and only then is the lesson done.
+    const answers = [...view.answers];
+    if (answers[index] === undefined) answers[index] = view.selected;
+    const step = advanceQueue(queue, pos, question !== undefined && gradeAnswer(question, view.selected));
+    if (step.next !== null) {
+      setView(questionView(lesson, step.queue[step.next] as number, answers, step.queue, step.next));
       return;
     }
     setView({ ...view, saving: true, error: null });
@@ -176,7 +188,9 @@ export function LessonScreen({
     if (question === undefined) return null;
     const answered = selected !== null;
     const correct = answered && gradeAnswer(question, selected);
-    const last = index + 1 === lesson.questions.length;
+    // The last question only when answered right: a wrong answer is asked again.
+    const last = view.pos + 1 === view.queue.length && correct;
+    const retry = view.pos >= lesson.questions.length;
     const order = isOrderQuestion(question);
     const match = isMatchQuestion(question);
     const readyToCheck =
@@ -193,7 +207,9 @@ export function LessonScreen({
           <button type="button" className="back-button" onClick={() => setView({ kind: 'list' })} disabled={saving}>
             ‹ {STRINGS.lessonLeave}
           </button>
-          <p className="lesson-progress">{questionProgressLabel(index + 1, lesson.questions.length)}</p>
+          <p className="lesson-progress">
+            {retry ? LESSON_STRINGS.retryLabel : questionProgressLabel(index + 1, lesson.questions.length)}
+          </p>
           <h1 className="screen__prompt">{question.prompt}</h1>
         </header>
         {match ? (
@@ -246,6 +262,7 @@ export function LessonScreen({
           <div className={correct ? 'lesson-feedback lesson-feedback--correct' : 'lesson-feedback lesson-feedback--wrong'} role="status" aria-live="polite">
             <p className="lesson-feedback__title">{correct ? STRINGS.lessonCorrect : STRINGS.lessonWrong}</p>
             <p className="lesson-feedback__body">{question.explanation}</p>
+            {!correct && <p className="lesson-feedback__body lesson-feedback__retry">{LESSON_STRINGS.retryNote}</p>}
           </div>
         )}
         {error !== null && (

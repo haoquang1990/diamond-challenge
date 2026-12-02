@@ -1,0 +1,2 @@
+Reviewed-Content-Hash: src/ui/lesson-icons.ts af427c4053c633909fd505235c43a11d7abd9bba
+Reviewed-Content-Hash: src/content/badges.json 47c779ce338d357086316356c350d68074350f14

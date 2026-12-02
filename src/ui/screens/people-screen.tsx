@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { HouseholdMember } from '../../data/contact-sync';
 import type { EventStore, LogEvent } from '../../data/event-store';
 import { otherMemberIds } from '../../domain/progress';
@@ -107,6 +107,7 @@ export function PeopleScreen({ eventStore, activityTypes = ACTIVITY_TYPES, initi
   const [showAdd, setShowAdd] = useState<boolean | null>(null);
   /** Name search text; kept while a person detail is open so the list returns as it was. */
   const [query, setQuery] = useState('');
+  const searchRef = useRef<HTMLInputElement>(null);
 
   const reload = useCallback(async (): Promise<void> => {
     try {
@@ -315,7 +316,22 @@ export function PeopleScreen({ eventStore, activityTypes = ACTIVITY_TYPES, initi
               onChange={(e) => setQuery(e.target.value)}
               autoComplete="off"
               aria-label={STRINGS.searchLabel}
+              ref={searchRef}
             />
+            {/* 2026-12-02: a small ✕ clears the search at once. */}
+            {query !== '' && (
+              <button
+                type="button"
+                className="search-field__clear"
+                aria-label={STRINGS.searchClear}
+                onClick={() => {
+                  setQuery('');
+                  searchRef.current?.focus();
+                }}
+              >
+                ✕
+              </button>
+            )}
           </div>
         )}
         {allPeople.length > 0 && (
