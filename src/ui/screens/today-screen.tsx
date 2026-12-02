@@ -273,12 +273,8 @@ export function TodayScreen({
           <GoalProgressCard
             progress={state.progress}
             goalChange={state.goalChange}
-            // Story 067: "Học" opens the suggested next lesson (the Học path when all are learned), "Làm" opens Làm.
-            onLearn={() => {
-              const next = state.next.lesson;
-              if (next !== null && onStartLesson !== undefined) onStartLesson(next.id);
-              else onLearn();
-            }}
+            // 2026-12-02: "Học" opens the Học path (it scrolls to the next lesson), not the lesson itself; "Làm" opens Làm.
+            onLearn={onLearn}
             {...(onOpenWork === undefined ? {} : { onWork: onOpenWork })}
           />
         ))}

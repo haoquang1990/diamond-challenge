@@ -119,7 +119,8 @@ export function parseBadges(raw: unknown, stages: readonly LessonStage[], lesson
       const count = lessons.filter((l) => l.stage === s.id).length;
       if (count === 0) continue;
       const name = template.replace('{stage}', s.title);
-      stageDefs.push({ id: `stage-${s.id}`, group: sb.group, name, icon, metric: `lessonStage:${s.id}`, thresholds: [count], description: `Học hết ${count} bài của chặng ${s.title}`, label: name });
+      // 2026-12-02: each stage badge shows that stage's own icon (the flag only when it has none).
+      stageDefs.push({ id: `stage-${s.id}`, group: sb.group, name, icon: s.icon ?? icon, metric: `lessonStage:${s.id}`, thresholds: [count], description: `Học hết ${count} bài của chặng ${s.title}`, label: name });
     }
     defs.splice(at < 0 ? defs.length : at, 0, ...stageDefs);
   }

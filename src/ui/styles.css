@@ -590,7 +590,7 @@ body { margin: 0; }
 .person-row__action { width: auto; min-width: 110px; flex: 0 0 auto; }
 
 /* Tab Làm (story 015): name search, person detail header */
-.search-field { display: flex; flex-direction: column; }
+.search-field { position: relative; display: flex; flex-direction: column; }
 .search-field__input { width: 100%; min-width: 0; box-sizing: border-box; }
 .person-detail__name { overflow-wrap: anywhere; }
 .person-detail__name .badge { font-size: 0.9rem; }
@@ -1424,3 +1424,8 @@ body.dialog-open { overflow: hidden; }
 .onboarding__count { font-weight: 800; color: var(--color-diamond-dark); font-size: 0.9rem; white-space: nowrap; }
 .onboarding__hint { margin: 0; color: var(--color-muted); font-weight: 600; font-size: 0.88rem; }
 .onboarding__toggle { align-self: flex-start; padding: 4px 0; border: 0; background: none; color: var(--color-diamond-dark); font: inherit; font-weight: 800; font-size: 0.85rem; cursor: pointer; }
+
+/* 2026-12-02: ✕ inside the search field; the browser's own clear button is hidden. */
+.search-field__input { padding-right: 44px; }
+.search-field__input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+.search-field__clear { position: absolute; top: 50%; right: 8px; transform: translateY(-50%); width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 50%; background: #e5e5e5; color: #4b4b4b; font: inherit; font-size: 0.8rem; font-weight: 900; cursor: pointer; }

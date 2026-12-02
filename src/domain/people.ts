@@ -46,6 +46,8 @@ export interface PersonTaskDef {
   /** Story 085: quick choices shown above the note (one may be picked), and their question. */
   readonly quickNotes?: readonly string[];
   readonly quickNotesPrompt?: string;
+  /** 2026-12-02: several quick choices may be picked (Demo). */
+  readonly quickNotesMulti?: boolean;
 }
 
 /** A validated country calling code (config `countryCodes`); the first is the default. */
@@ -290,7 +292,7 @@ export function parsePersonTasks(raw: unknown): { tasks: readonly PersonTaskDef[
       problems.push(`${where}: needs a non-empty id and name`);
       return;
     }
-    const { id, name, xp, repeatable, label, quickNotes, quickNotesPrompt } = item;
+    const { id, name, xp, repeatable, label, quickNotes, quickNotesPrompt, quickNotesMulti } = item;
     if (typeof xp !== 'number' || !Number.isInteger(xp) || xp < 0) {
       problems.push(`${where} (${id}): xp must be an integer >= 0`);
       return;
@@ -318,6 +320,7 @@ export function parsePersonTasks(raw: unknown): { tasks: readonly PersonTaskDef[
       repeatable: repeatable === true,
       ...(quick === undefined ? {} : { quickNotes: quick }),
       ...(quick !== undefined && isNonEmptyString(quickNotesPrompt) ? { quickNotesPrompt } : {}),
+      ...(quick !== undefined && quickNotesMulti === true ? { quickNotesMulti: true } : {}),
     };
     tasks.push(label === 'KH' || label === 'NPP' ? { ...def, label } : def);
   });

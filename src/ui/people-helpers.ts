@@ -705,11 +705,12 @@ export function shouldSuggestContact(tap: ContactTap | null, nowMs: number, maxM
 }
 
 /**
- * Story 085: the note saved for an activity: the picked quick choice, then " · " and the typed
- * note; either part may be missing. Pure.
+ * Story 085: the note saved for an activity: the picked quick choices (joined by ", ", several
+ * allowed since 2026-12-02), then " · " and the typed note; either part may be missing. Pure.
  */
-export function composeActivityNote(quick: string | null, note: string): string {
+export function composeActivityNote(quick: readonly string[], note: string): string {
   const typed = note.trim();
-  if (quick === null) return typed;
-  return typed === '' ? quick : `${quick} · ${typed}`;
+  const picked = quick.join(', ');
+  if (picked === '') return typed;
+  return typed === '' ? picked : `${picked} · ${typed}`;
 }
