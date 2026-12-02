@@ -4,6 +4,9 @@
  * shape and conventions as STRINGS.
  */
 export const LESSON_STRINGS = {
+  // Story 092: a wrong question is asked again at the end of the lesson.
+  retryLabel: 'Ôn lại câu sai',
+  retryNote: 'Câu này sẽ được hỏi lại ở cuối bài.',
   orderHint: 'Chạm các bước theo đúng thứ tự. Chạm lại một bước đã xếp để bỏ ra.',
   orderSlotsLabel: 'Thứ tự của bạn',
   orderPoolLabel: 'Các bước',

@@ -105,6 +105,7 @@ Theo Build order của brief: nhật ký sự kiện + XP/streak → Làm + Hôm
 | 089 | Thẻ "Bắt đầu với Diamond" | UI | Complete | N/A |
 | 090 | 3S là "Bán hàng, chăm sóc, bảo trợ" | Config/Data | Complete | N/A |
 | 091 | Icon riêng cho huy hiệu chặng, nút ✕ ô tìm kiếm, Demo chọn nhiều, Học mở danh sách | UI | Complete | N/A |
+| 092 | Câu sai được hỏi lại ở cuối bài | UI | Complete | N/A |
 
 > 012–014 thay mô hình giai đoạn bằng việc cần làm + nhãn KH/NPP theo phản hồi dùng thử (2026-11-04, `design/gdd/crm.md`). Thứ tự gợi ý: 012 → 013 → 014 → 011.
 
