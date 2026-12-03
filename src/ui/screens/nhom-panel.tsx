@@ -4,7 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import gameConfig from '../../config/game-config.json';
 import type { EventStore } from '../../data/event-store';
 import { CHEER_MAX_LENGTH, cheerBatch, cleanCheerMessage, notifyCheer, parseGroupConfig, sendCheer } from '../../data/group-service';
-import { loadNhomPeople, metToday, nhomSummary, streakAtRisk, weeklyRanking } from '../../data/nhom-service';
+import { loadNhomPeople, metToday, nhomSummary, streakAtRisk, weeklyRanking, xpOfToday } from '../../data/nhom-service';
 import type { NhomPerson, NhomRelation } from '../../data/nhom-service';
 import { CHEER_XP, buildCheerXpEvent } from '../../domain/cheer-xp';
 import { derivePeople } from '../../domain/people';
@@ -379,7 +379,8 @@ export function pageRow(n: NhomState, p: NhomPerson): ReactNode {
       reason={null}
       met={p.streak === null ? undefined : metToday(p, n.today)}
       // Story 087: "Chưa kích hoạt" alone says there are no numbers yet.
-      extra={p.activated === false ? null : p.xp7d === null ? STRINGS.spouseNoNumbers : STRINGS.nhomXp7d(p.xp7d)}
+      // Story 094: today's XP under the name (it was 7 days).
+      extra={p.activated === false ? null : p.xp7d === null ? STRINGS.spouseNoNumbers : STRINGS.nhomXpToday(xpOfToday(p, n.today))}
       risk={n.atRisk(p)}
       onCheer={() => n.open(p)}
       disabled={n.busy || !navigator.onLine}

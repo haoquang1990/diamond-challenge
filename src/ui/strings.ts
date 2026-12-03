@@ -226,7 +226,7 @@ export const STRINGS = {
   nhomDaysAway: (days: number) => `${days} ngày chưa vào`,
   nhomMetToday: 'đạt hôm nay',
   nhomNotMetShort: 'chưa đạt hôm nay',
-  nhomXp7d: (xp: number) => `${xp} XP 7 ngày`,
+  nhomXpToday: (xp: number) => `${xp} XP hôm nay`,
   nhomTagSpouse: 'Vợ/chồng',
   nhomTagUpline: 'Tuyến trên',
   nhomTagDownline: 'F1',

@@ -32,6 +32,8 @@ export interface NhomPerson {
   readonly tasks7d: Readonly<Record<string, number>> | null;
   readonly customers: number | null;
   readonly f1: number | null;
+  /** Story 094: XP of that person's day `statsDay`; null from an older server. */
+  readonly xpToday: number | null;
   /** Story 087: false for an F1 account not activated yet; undefined when unknown. */
   readonly activated?: boolean;
 }
@@ -61,9 +63,15 @@ export function parseNhomRows(raw: unknown): NhomPerson[] {
       tasks7d: typeof r.tasks_7d === 'object' && r.tasks_7d !== null && !Array.isArray(r.tasks_7d) ? (r.tasks_7d as Record<string, number>) : null,
       customers: num(r.customers),
       f1: num(r.f1),
+      xpToday: num(r.xp_today),
     });
   }
   return out;
+}
+
+/** Story 094: the person's XP of my day `today`: 0 when their numbers are of another day. Pure. */
+export function xpOfToday(p: NhomPerson, today: string): number {
+  return p.statsDay === today ? (p.xpToday ?? 0) : 0;
 }
 
 /** True when the person met today's goal (`today`: my local day, YYYY-MM-DD). Pure. */
