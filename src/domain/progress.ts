@@ -204,6 +204,8 @@ export interface ShareProgress {
   readonly goalXp: number;
   /** XP since Monday of my local week, today included (story 071 ranking). */
   readonly xpWeek: number;
+  /** Story 094: XP of the local day `statsDay` (shown under my name in Nhóm). */
+  readonly xpToday: number;
   /** That Monday, YYYY-MM-DD. */
   readonly weekStart: string;
 }
@@ -241,6 +243,7 @@ export function computeShareProgress(
   const mondayDay = today - mondayOffset(today);
   let xp7d = 0;
   let xpWeek = 0;
+  let xpToday = 0;
   const activeDays = new Set<number>();
   const tasks7d: Record<ShareTask, number> = { contact: 0, demo: 0, opp: 0, new_customer: 0, new_npp: 0 };
   const lessons = new Set<string>();
@@ -263,6 +266,7 @@ export function computeShareProgress(
       if (lastLessonAt === null || e.timestamp > lastLessonAt) lastLessonAt = e.timestamp;
     }
     if (day >= mondayDay && day <= today) xpWeek += xp;
+    if (day === today) xpToday += xp;
     if (!recent) continue;
     xp7d += xp;
     if (xp > 0) activeDays.add(day);
@@ -284,6 +288,7 @@ export function computeShareProgress(
     lastLessonAt,
     badges7d,
     xpWeek: Math.max(0, xpWeek),
+    xpToday: Math.max(0, xpToday),
     weekStart: dayToDateKey(mondayDay),
   };
 }

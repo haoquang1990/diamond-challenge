@@ -68,6 +68,15 @@ afterAll(async () => {
 type Share = { relation: string; xp_week: number | null; week_start: string | null; tasks_7d: Record<string, number> | null; customers: number | null; f1: number | null };
 const view = (n: number, other: number) => as(n, async () => (await db.query<Share>('select relation, xp_week, week_start::text as week_start, tasks_7d, customers, f1 from public.nhom_people() where user_id = $1', [U(other)])).rows[0]);
 
+// Story 094: today's XP of each person in my Nhóm.
+describe('XP of today (story 094)', () => {
+  it('member_progress stores xp_today and nhom_people returns it', async () => {
+    await db.query('update public.member_progress set xp_today = 35 where user_id = $1', [U(5)]);
+    const row = await as(2, async () => (await db.query<{ xp_today: number }>('select xp_today from public.nhom_people() where user_id = $1', [U(5)])).rows[0]);
+    expect(row?.xp_today).toBe(35);
+  });
+});
+
 describe('friend sharing and weekly XP (story 071)', () => {
   it('everyone in my Nhóm shows XP of the week', async () => {
     expect(await view(2, 5)).toMatchObject({ xp_week: 250, week_start: '2026-11-23' });

@@ -56,6 +56,7 @@ export function memberProgressRow(accountId: string, p: ShareProgress, seenAt: s
     goal_today: p.goalToday,
     goal_xp: p.goalXp,
     xp_week: p.xpWeek,
+    xp_today: p.xpToday,
     week_start: p.weekStart,
     active_days_7d: p.activeDays7d,
     tasks_7d: p.tasks7d,
@@ -93,13 +94,18 @@ export function createMemberProgressSync(deps: MemberProgressSyncDeps): MemberPr
       if (!shareProgressChanged(lastSent, next)) return 'unchanged';
       let { error } = await deps.client.from('member_progress').upsert(memberProgressRow(deps.accountId, next, new Date().toISOString()), { onConflict: 'user_id' });
       if (error !== null) {
+        // A server before the story 094 migration has no xp_today.
+        const { xp_today: _t, ...row071 } = memberProgressRow(deps.accountId, next, new Date().toISOString());
+        ({ error } = await deps.client.from('member_progress').upsert(row071, { onConflict: 'user_id' }));
+      }
+      if (error !== null) {
         // A server before the story 071 migration has no xp_week / week_start.
-        const { xp_week: _w, week_start: _s, ...row056 } = memberProgressRow(deps.accountId, next, new Date().toISOString());
+        const { xp_week: _w, week_start: _s, xp_today: _t1, ...row056 } = memberProgressRow(deps.accountId, next, new Date().toISOString());
         ({ error } = await deps.client.from('member_progress').upsert(row056, { onConflict: 'user_id' }));
       }
       if (error !== null) {
         // A server before the story 056 migration has no goal_xp column.
-        const { goal_xp: _goal, xp_week: _w2, week_start: _s2, ...row050 } = memberProgressRow(deps.accountId, next, new Date().toISOString());
+        const { goal_xp: _goal, xp_week: _w2, week_start: _s2, xp_today: _t2, ...row050 } = memberProgressRow(deps.accountId, next, new Date().toISOString());
         ({ error } = await deps.client.from('member_progress').upsert(row050, { onConflict: 'user_id' }));
       }
       if (error !== null) {

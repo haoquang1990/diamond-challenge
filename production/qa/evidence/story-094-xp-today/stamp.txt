@@ -1,0 +1,6 @@
+Reviewed-Content-Hash: src/domain/progress.ts 897eb9aeedfecb9afcd824eb6c4723b4dd062725
+Reviewed-Content-Hash: src/data/member-progress-sync.ts ec3c2726c858e9e4b7bccacdede9ef1c8f1e2144
+Reviewed-Content-Hash: src/data/nhom-service.ts 7c68f8e4587a03a5a31b575b11d225586365c988
+Reviewed-Content-Hash: src/ui/screens/nhom-panel.tsx 2a16e5732c0826dbbc9c7a554d689b13e7646232
+Reviewed-Content-Hash: src/ui/strings.ts 45e05576b433ac03ded84c0f05e27800a01e245d
+Reviewed-Content-Hash: supabase/migrations/20261203010000_member_progress_xp_today.sql 3694f72f8c0c2282ab6178dc7eb7dcc447a2629d
