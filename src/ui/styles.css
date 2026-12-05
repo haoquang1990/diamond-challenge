@@ -1429,3 +1429,7 @@ body.dialog-open { overflow: hidden; }
 .search-field__input { padding-right: 44px; }
 .search-field__input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
 .search-field__clear { position: absolute; top: 50%; right: 8px; transform: translateY(-50%); width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 50%; background: #e5e5e5; color: #4b4b4b; font: inherit; font-size: 0.8rem; font-weight: 900; cursor: pointer; }
+
+/* Story 096: iPhone edge swipe back — the page follows the finger over "‹ [where]". */
+.swipe-back__under { position: fixed; inset: 0; z-index: 0; display: flex; align-items: center; padding-left: 18px; background: var(--color-background, #f7f7f7); color: #a0a0a0; font-weight: 800; font-size: 1.05rem; }
+.swipe-back__page { position: relative; z-index: 1; min-height: 100vh; background: var(--color-surface, #fff); box-shadow: -12px 0 24px rgba(0, 0, 0, 0.18); will-change: transform; }

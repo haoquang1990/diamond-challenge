@@ -19,6 +19,7 @@ import type { PeopleConfig, Person, PersonPhone, PersonTaskDef } from '../../dom
 import { CONTACT_STALE_DAYS, COUNTRY_CODES, NOTE_AUTOSAVE_MS, PEOPLE_CONFIG, PERSON_TASKS } from '../people-config';
 import { ADD_NAME_ID, activityInstant, composeActivityNote, contactLinks, shouldSuggestContact, buildNoteChangeEvent, buildOwnerChange, buildPersonHistory, personAddedAt, calendarDaysSince, countDoneTasks, createNoteAutosave, duplicateCodeNames, findDuplicateCodes, findPeopleWithCode, accountPhoneDiffers, formatPhone, phoneProblemText, splitE164, summarizeHistory, summaryCounts, toLocalInputValue } from '../people-helpers';
 import type { ContactTap, HistoryEntry, NoteAutosave, NoteSaveState, OwnerChoice } from '../people-helpers';
+import { useBackHandler } from '../use-back';
 
 /** Task id of "Liên hệ" (story 075 suggestion). */
 const CONTACT_TASK_ID = 'contact';
@@ -67,6 +68,8 @@ export function Dialog({ title, onClose, children, variant }: DialogProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+  // Story 096: Back of the phone / browser or the edge swipe closes the popup first.
+  useBackHandler(true, () => onCloseRef.current());
 
   useEffect(() => {
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;

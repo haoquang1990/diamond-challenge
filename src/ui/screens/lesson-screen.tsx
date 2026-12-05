@@ -18,6 +18,8 @@ import type { LessonStage } from '../../domain/lesson-stages';
 import { LESSON_STRINGS } from '../lesson-strings';
 import { STRINGS, questionProgressLabel, scoreLabel, xpLabel } from '../strings';
 import { LOADED_LESSONS, LOADED_STAGES } from '../lesson-content';
+import { useBackHandler } from '../use-back';
+import { Dialog } from './person-form';
 import { LessonPath } from './lesson-path';
 import { MatchQuestionView } from './match-question';
 import { OrderQuestionView } from './order-question';
@@ -93,6 +95,12 @@ export function LessonScreen({
   const [events, setEvents] = useState<readonly LogEvent[] | null>(null);
 
   const running = view.kind === 'question';
+  // Story 096: Back / edge swipe during a lesson asks "Rời bài?" (the page does not slide away).
+  const [confirmLeave, setConfirmLeave] = useState(false);
+  useBackHandler(running, () => {
+    setConfirmLeave(true);
+    return 'stay';
+  });
   useEffect(() => {
     onActiveChange?.(running);
   }, [running, onActiveChange]);
@@ -280,6 +288,26 @@ export function LessonScreen({
             {buttonLabel}
           </button>
         </div>
+        {confirmLeave && (
+          <Dialog title={STRINGS.leaveLessonTitle} onClose={() => setConfirmLeave(false)}>
+            <p className="popup__body">{STRINGS.leaveLessonBody}</p>
+            <div className="button-row popup__actions">
+              <button
+                type="button"
+                className="button button--secondary"
+                onClick={() => {
+                  setConfirmLeave(false);
+                  setView({ kind: 'list' });
+                }}
+              >
+                {STRINGS.leaveLessonGo}
+              </button>
+              <button type="button" className="button button--primary" onClick={() => setConfirmLeave(false)}>
+                {STRINGS.leaveLessonStay}
+              </button>
+            </div>
+          </Dialog>
+        )}
       </main>
     );
   }

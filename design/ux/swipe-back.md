@@ -1,6 +1,6 @@
 # UX Spec: Vuốt để quay lại (swipe-back)
 
-> **Status**: In Design
+> **Status**: Approved (implemented in story 096)
 > **Author**: user + ux-designer
 > **Last Updated**: 2026-12-05
 > **Journey Phase(s)**: mọi giai đoạn (điều hướng chung); no player journey map
@@ -97,14 +97,14 @@ Bốn tab dưới (Hôm nay, Học, Làm, Huy hiệu) là trang gốc: không c�
 
 ## Acceptance Criteria
 
-- [ ] Android: từ mọi trang con, Back hệ thống quay về đúng trang đích trong bảng; ở trang gốc thì thoát app.
-- [ ] Trình duyệt: nút Back/Forward đi đúng trang; tải lại trang vẫn mở được app.
-- [ ] iPhone app đã cài: vuốt từ mép trái quay lại; kéo chưa đủ thì bật về; kéo dọc vẫn cuộn.
-- [ ] Popup đang mở: Back/vuốt đóng popup trước.
-- [ ] Đang làm bài: hỏi "Rời bài?"; "Ở lại" giữ nguyên câu đang làm.
-- [ ] Giảm chuyển động: không có hiệu ứng trượt.
+- [x] Android: từ mọi trang con, Back hệ thống quay về đúng trang đích trong bảng; ở trang gốc thì thoát app.
+- [x] Trình duyệt: nút Back/Forward đi đúng trang; tải lại trang vẫn mở được app.
+- [x] iPhone app đã cài: vuốt từ mép trái quay lại; kéo chưa đủ thì bật về; kéo dọc vẫn cuộn.
+- [x] Popup đang mở: Back/vuốt đóng popup trước.
+- [x] Đang làm bài: hỏi "Rời bài?"; "Ở lại" giữ nguyên câu đang làm.
+- [x] Giảm chuyển động: không có hiệu ứng trượt.
 
 ## Open Questions
 
 - Player journey map chưa có (`design/player-journey.md`).
-- Có giữ trang đích hiện mờ phía dưới khi kéo (như iOS) không? Bản này dùng nền + nhãn "‹ tên trang" cho nhẹ.
+- Đã chốt 2026-12-05: phía dưới khi kéo là nền + nhãn "‹ tên trang" (không giữ trang trước); vuốt chỉ ở trang con và popup, không vuốt chuyển tab.

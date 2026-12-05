@@ -61,6 +61,7 @@ import { SettingsScreen } from './ui/screens/settings-screen';
 import { TodayScreen } from './ui/screens/today-screen';
 import { PushPromptCard } from './ui/screens/push-prompt-card';
 import { STRINGS } from './ui/strings';
+import { useBackHandler, useEdgeSwipeBack } from './ui/use-back';
 
 /** Props for {@link App}. */
 export interface AppProps {
@@ -697,6 +698,26 @@ export function App({ eventStore: rawEventStore, notificationPlatform = DEFAULT_
     return () => document.removeEventListener('visibilitychange', onVisible);
   }, [syncController]);
 
+  // Story 096: Back of the phone / browser and the iPhone edge swipe go back one step in the app.
+  const leaveGroup = () => {
+    setGroupNotice(null);
+    setDataVersion((v) => v + 1);
+    goToday();
+  };
+  useBackHandler(tab === 'settings' || tab === 'household' || tab === 'admin', goToday, STRINGS.tabToday);
+  useBackHandler(tab === 'household' || tab === 'admin', () => setTab('settings'), STRINGS.settingsTitle);
+  useBackHandler(tab === 'group', leaveGroup, STRINGS.tabToday);
+  useBackHandler(tab === 'duplicates', () => setTab('people'), STRINGS.tabPeople);
+  useBackHandler(
+    createAccountFor !== null,
+    () => {
+      setReopenPerson(createAccountFor);
+      setCreateAccountFor(null);
+    },
+    STRINGS.backContact,
+  );
+  useEdgeSwipeBack();
+
   const onImported = useCallback(async () => {
     try {
       await silentAcknowledgeRef.current?.();
@@ -818,11 +839,7 @@ export function App({ eventStore: rawEventStore, notificationPlatform = DEFAULT_
           nhom={{ clientPromise, accountId: account.accountId, eventStore, memberIds, dataVersion }}
           notice={groupNotice}
           appUrl={new URL(import.meta.env.BASE_URL, window.location.href).toString()}
-          onBack={() => {
-            setGroupNotice(null);
-            setDataVersion((v) => v + 1);
-            goToday();
-          }}
+          onBack={leaveGroup}
         />
       </div>
     );

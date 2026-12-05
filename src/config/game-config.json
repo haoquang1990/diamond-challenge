@@ -167,6 +167,7 @@
   "noteAutosaveMs": 1000,
   "badgeTiersVersion": 2,
   "settingsRevealMaxMs": 1500,
+  "swipeBack": { "edgePx": 24, "distanceRatio": 0.33, "velocity": 0.5 },
   "onboarding": { "xp": 10, "contactsNeeded": 3, "steps": ["install", "push", "contacts", "activity", "lesson"] },
   "cheersPerDay": 3,
   "cheerMessages": [
