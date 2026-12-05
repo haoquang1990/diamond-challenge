@@ -1,0 +1,4 @@
+Reviewed-Content-Hash: src/ui/people-helpers.ts 9d56291f03ab2806d6ff21d145950acc839e05ed
+Reviewed-Content-Hash: src/ui/screens/person-form.tsx 57b4b942c63e9194828a77d96abeda3566577de6
+Reviewed-Content-Hash: src/ui/strings.ts b3e54cd61989b64e5843e3a3635b62689eb0cfb9
+Reviewed-Content-Hash: src/ui/styles.css bd9f888c585999e4be1a36b1a52c7b9b36790e66
