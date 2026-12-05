@@ -13,7 +13,7 @@ import {
   sortNppByDate,
 } from '../domain/people';
 import type { PeopleConfig, Person, PersonPhone, PersonStageDef } from '../domain/people';
-import { formatPhoneParts, phoneKey } from '../domain/people';
+import { formatPhoneParts, phoneKey, tidyNationalNumber, VN_COUNTRY } from '../domain/people';
 
 /** Non-archived people sharing one stage. */
 export interface StageGroup {
@@ -713,4 +713,23 @@ export function composeActivityNote(quick: readonly string[], note: string): str
   const picked = quick.join(', ');
   if (picked === '') return typed;
   return typed === '' ? picked : `${picked} · ${typed}`;
+}
+
+/**
+ * Story 097: the phone number in text from the phone's contacts or the clipboard, as the phone
+ * field's country code and number: "+61 412-345-678" → +61 / 412345678; "0912.345.678" or
+ * "84912345678" → the default country (+84) / "912 345 678". Null when there is no number. Pure.
+ */
+export function parsePickedPhone(raw: string, codes: readonly { readonly code: string }[], defaultCountry: string): PersonPhone | null {
+  const found = raw.match(/\+?[0-9][0-9\s.\-()]{4,}[0-9]/);
+  if (found === null) return null;
+  const digits = found[0].replace(/[^0-9]/g, '');
+  if (digits.length < 6) return null;
+  if (found[0].trim().startsWith('+')) {
+    const split = splitE164(`+${digits}`, codes);
+    return split === null ? null : { country: split.country, number: tidyNationalNumber(split.country, split.number) };
+  }
+  const cc = defaultCountry.slice(1);
+  const national = defaultCountry === VN_COUNTRY && digits.startsWith(cc) && digits.length === cc.length + 9 ? digits.slice(cc.length) : digits;
+  return { country: defaultCountry, number: tidyNationalNumber(defaultCountry, national) };
 }

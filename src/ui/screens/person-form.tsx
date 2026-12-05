@@ -17,8 +17,11 @@ import {
 } from '../../domain/people';
 import type { PeopleConfig, Person, PersonPhone, PersonTaskDef } from '../../domain/people';
 import { CONTACT_STALE_DAYS, COUNTRY_CODES, NOTE_AUTOSAVE_MS, PEOPLE_CONFIG, PERSON_TASKS } from '../people-config';
-import { ADD_NAME_ID, activityInstant, composeActivityNote, contactLinks, shouldSuggestContact, buildNoteChangeEvent, buildOwnerChange, buildPersonHistory, personAddedAt, calendarDaysSince, countDoneTasks, createNoteAutosave, duplicateCodeNames, findDuplicateCodes, findPeopleWithCode, accountPhoneDiffers, formatPhone, phoneProblemText, splitE164, summarizeHistory, summaryCounts, toLocalInputValue } from '../people-helpers';
+import { ADD_NAME_ID, activityInstant, composeActivityNote, parsePickedPhone, contactLinks, shouldSuggestContact, buildNoteChangeEvent, buildOwnerChange, buildPersonHistory, personAddedAt, calendarDaysSince, countDoneTasks, createNoteAutosave, duplicateCodeNames, findDuplicateCodes, findPeopleWithCode, accountPhoneDiffers, formatPhone, phoneProblemText, splitE164, summarizeHistory, summaryCounts, toLocalInputValue } from '../people-helpers';
 import type { ContactTap, HistoryEntry, NoteAutosave, NoteSaveState, OwnerChoice } from '../people-helpers';
+import { useBackHandler } from '../use-back';
+import { LESSON_ICONS } from '../lesson-icons';
+import type { IconShape } from '../lesson-icons';
 
 /** Task id of "Liên hệ" (story 075 suggestion). */
 const CONTACT_TASK_ID = 'contact';
@@ -67,6 +70,8 @@ export function Dialog({ title, onClose, children, variant }: DialogProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+  // Story 096: Back of the phone / browser or the edge swipe closes the popup first.
+  useBackHandler(true, () => onCloseRef.current());
 
   useEffect(() => {
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -358,6 +363,8 @@ interface PhoneInputProps {
   readonly onChange: (country: string, number: string) => void;
   readonly disabled: boolean;
   readonly error: string | null;
+  /** Story 097: the picked contact's name, to fill an empty name field. */
+  readonly onPickedName?: (name: string) => void;
 }
 
 /** Note field that grows with its text so the whole note is visible (no inner scrolling). */
@@ -398,8 +405,51 @@ function NoteTextarea({
   );
 }
 
-/** Country-code select (default first) plus a tel input. */
-function PhoneInput({ country, number, onChange, disabled, error }: PhoneInputProps) {
+/** Stroke-only 24×24 icon from the app's line icon set. */
+function LineIcon({ shapes }: { readonly shapes: readonly IconShape[] }) {
+  return (
+    <svg className="phone-field__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      {shapes.map((s, i) => ('d' in s ? <path key={i} d={s.d} /> : 'r' in s ? <circle key={i} cx={s.cx} cy={s.cy} r={s.r} /> : <rect key={i} x={s.x} y={s.y} width={s.width} height={s.height} rx={s.rx} />))}
+    </svg>
+  );
+}
+
+/** Story 097: what the phone can do to fill the number — pick from its contacts (Android), paste (iPhone), or nothing. */
+function phoneSource(): 'contacts' | 'paste' | null {
+  const nav = navigator as Navigator & { readonly contacts?: { select?: unknown } };
+  if (typeof nav.contacts?.select === 'function') return 'contacts';
+  return typeof navigator.clipboard?.readText === 'function' ? 'paste' : null;
+}
+
+/** Country-code select (default first) plus a tel input, and (story 097) an icon button that fills it from the phone's contacts or the clipboard. */
+function PhoneInput({ country, number, onChange, disabled, error, onPickedName }: PhoneInputProps) {
+  const [source] = useState(phoneSource);
+  const [pickError, setPickError] = useState<string | null>(null);
+  const fill = async () => {
+    setPickError(null);
+    try {
+      let raw = '';
+      let pickedName: string | null = null;
+      if (source === 'contacts') {
+        const nav = navigator as Navigator & { readonly contacts: { select(props: string[], opts: { multiple: boolean }): Promise<{ name?: string[]; tel?: string[] }[]> } };
+        const [picked] = await nav.contacts.select(['name', 'tel'], { multiple: false });
+        if (picked === undefined) return;
+        raw = picked.tel?.[0] ?? '';
+        pickedName = picked.name?.[0]?.trim() || null;
+      } else {
+        raw = await navigator.clipboard.readText();
+      }
+      const phone = parsePickedPhone(raw, COUNTRY_CODES, COUNTRY_CODES[0]?.code ?? country);
+      if (phone === null) {
+        setPickError(STRINGS.phonePickNone);
+        return;
+      }
+      onChange(phone.country, phone.number);
+      if (pickedName !== null) onPickedName?.(pickedName);
+    } catch {
+      // Picker or paste refused / closed: nothing to say.
+    }
+  };
   return (
     <div className="phone-field">
       <span className="note__label">{STRINGS.phoneNumberLabel}</span>
@@ -433,7 +483,24 @@ function PhoneInput({ country, number, onChange, disabled, error }: PhoneInputPr
           aria-label={STRINGS.phoneNumberLabel}
           aria-invalid={error !== null}
         />
+        {source !== null && (
+          <button
+            type="button"
+            className="icon-button phone-field__pick"
+            onClick={() => void fill()}
+            disabled={disabled}
+            aria-label={source === 'contacts' ? STRINGS.phonePickContacts : STRINGS.phonePaste}
+            title={source === 'contacts' ? STRINGS.phonePickContacts : STRINGS.phonePaste}
+          >
+            <LineIcon shapes={source === 'contacts' ? LESSON_ICONS.idcard ?? [] : LESSON_ICONS.clipboard ?? []} />
+          </button>
+        )}
       </div>
+      {pickError !== null && (
+        <p className="message message--error" role="alert">
+          {pickError}
+        </p>
+      )}
       {error !== null && (
         <p className="message message--error" role="alert">
           {error}
@@ -592,6 +659,7 @@ export function AddPersonForm({ people, onSubmit, compact = false }: AddPersonFo
           }}
           disabled={busy}
           error={phoneError}
+          onPickedName={(picked) => setName((current) => (current.trim() === '' ? picked : current))}
         />
       )}
       {!compact && (

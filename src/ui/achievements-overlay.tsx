@@ -75,6 +75,8 @@ export interface AchievementsOverlayProps {
   readonly rawStore: EventStore;
   /** Current tab id; a change triggers a milestone check. */
   readonly tab: string;
+  /** 2026-12-05: changes when Danh bạ events were pulled; milestones are checked again then. */
+  readonly pulledVersion?: number;
   /** Told when a popup opens or closes (the app makes the background inert). */
   readonly onPopupOpenChange: (open: boolean) => void;
   /**
@@ -91,7 +93,7 @@ export interface AchievementsOverlayProps {
  * one at a time at the top edge; a popup blocks the screen and toasts wait.
  * Milestones are checked after each saved event, on mount and on tab change.
  */
-export function AchievementsOverlay({ observed, rawStore, tab, onPopupOpenChange, silentAcknowledgeRef, memberIds = NO_MEMBERS }: AchievementsOverlayProps) {
+export function AchievementsOverlay({ observed, rawStore, tab, onPopupOpenChange, silentAcknowledgeRef, memberIds = NO_MEMBERS, pulledVersion = 0 }: AchievementsOverlayProps) {
   const [pendingToasts, setPendingToasts] = useState<readonly QueuedToast[]>([]);
   const [toast, setToast] = useState<QueuedToast | null>(null);
   const [popup, setPopup] = useState<ActivePopup | null>(null);
@@ -237,6 +239,10 @@ export function AchievementsOverlay({ observed, rawStore, tab, onPopupOpenChange
   useEffect(() => {
     void checkMilestones();
   }, [tab, checkMilestones]);
+
+  useEffect(() => {
+    if (pulledVersion > 0) void checkMilestones();
+  }, [pulledVersion, checkMilestones]);
 
   // A popup opening over a visible toast puts that toast back at the front of
   // the queue, so it is shown (silently, it already rang) once the popup closes.

@@ -61,6 +61,7 @@ import { SettingsScreen } from './ui/screens/settings-screen';
 import { TodayScreen } from './ui/screens/today-screen';
 import { PushPromptCard } from './ui/screens/push-prompt-card';
 import { STRINGS } from './ui/strings';
+import { useBackHandler, useEdgeSwipeBack } from './ui/use-back';
 
 /** Props for {@link App}. */
 export interface AppProps {
@@ -184,6 +185,9 @@ export function App({ eventStore: rawEventStore, notificationPlatform = DEFAULT_
   const [members, setMembers] = useState<ReadonlyMap<string, HouseholdMember> | null>(null);
   /** Bumped when a sync pulled new events, so the open Làm list re-reads the log. */
   const [dataVersion, setDataVersion] = useState(0);
+  // 2026-12-05: Danh bạ events pulled from the server (my spouse's sale, my other device) may
+  // reach a badge: check milestones then too, not only on my own new events or a tab change.
+  const [contactPulls, setContactPulls] = useState(0);
   /** Story 070: bumped when a cheer on Hôm nay earned XP. */
   const [todayRefresh, setTodayRefresh] = useState(0);
   /** Persisted household member ids: their events are not mine (works offline and signed out). */
@@ -384,7 +388,10 @@ export function App({ eventStore: rawEventStore, notificationPlatform = DEFAULT_
         setSyncStatus(status);
         setMembers(created.members());
         if (status.kind === 'synced') refreshMemberIds();
-        if (status.kind === 'synced' && status.pulled > 0) setDataVersion((v) => v + 1);
+        if (status.kind === 'synced' && status.pulled > 0) {
+          setDataVersion((v) => v + 1);
+          setContactPulls((v) => v + 1);
+        }
       });
       setSyncController(created);
       void created.sync(false);
@@ -681,6 +688,36 @@ export function App({ eventStore: rawEventStore, notificationPlatform = DEFAULT_
 
   // After a backup restore: acknowledge existing milestones silently (no popups), then re-read sound and reminders.
   const silentAcknowledgeRef = useRef<(() => Promise<void>) | null>(null);
+  // 2026-12-05: coming back to the app pulls Danh bạ changes (my spouse's, my other device's), so
+  // their numbers and any badge they reach show without waiting for my next action.
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') syncController?.schedule();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [syncController]);
+
+  // Story 096: Back of the phone / browser and the iPhone edge swipe go back one step in the app.
+  const leaveGroup = () => {
+    setGroupNotice(null);
+    setDataVersion((v) => v + 1);
+    goToday();
+  };
+  useBackHandler(tab === 'settings' || tab === 'household' || tab === 'admin', goToday, STRINGS.tabToday);
+  useBackHandler(tab === 'household' || tab === 'admin', () => setTab('settings'), STRINGS.settingsTitle);
+  useBackHandler(tab === 'group', leaveGroup, STRINGS.tabToday);
+  useBackHandler(tab === 'duplicates', () => setTab('people'), STRINGS.tabPeople);
+  useBackHandler(
+    createAccountFor !== null,
+    () => {
+      setReopenPerson(createAccountFor);
+      setCreateAccountFor(null);
+    },
+    STRINGS.backContact,
+  );
+  useEdgeSwipeBack();
+
   const onImported = useCallback(async () => {
     try {
       await silentAcknowledgeRef.current?.();
@@ -699,7 +736,7 @@ export function App({ eventStore: rawEventStore, notificationPlatform = DEFAULT_
       <div className="app-inert" inert={popupOpen}>
         {screen}
       </div>
-      <AchievementsOverlay observed={observed} rawStore={rawEventStore} tab={tab} memberIds={memberIds} onPopupOpenChange={setPopupOpen} silentAcknowledgeRef={silentAcknowledgeRef} />
+      <AchievementsOverlay observed={observed} rawStore={rawEventStore} tab={tab} memberIds={memberIds} pulledVersion={contactPulls} onPopupOpenChange={setPopupOpen} silentAcknowledgeRef={silentAcknowledgeRef} />
     </>
   );
 
@@ -802,11 +839,7 @@ export function App({ eventStore: rawEventStore, notificationPlatform = DEFAULT_
           nhom={{ clientPromise, accountId: account.accountId, eventStore, memberIds, dataVersion }}
           notice={groupNotice}
           appUrl={new URL(import.meta.env.BASE_URL, window.location.href).toString()}
-          onBack={() => {
-            setGroupNotice(null);
-            setDataVersion((v) => v + 1);
-            goToday();
-          }}
+          onBack={leaveGroup}
         />
       </div>
     );

@@ -34,6 +34,7 @@ import {
 } from '../people-helpers';
 import type { ContactSort, ContactsFilter, OwnerFilter } from '../people-helpers';
 import { STRINGS, contactDaysAria, contactSortAria, duplicateCodeWarning, duplicatesEntryLabel, f1RowAria, filterChipLabel, shortDateLabel, xpLabel } from '../strings';
+import { useBackHandler } from '../use-back';
 import { AddPersonForm, Dialog, LabelBadge, PersonDetail } from './person-form';
 import type { HouseholdProgress } from '../group-helpers';
 
@@ -96,6 +97,8 @@ const ADD_NAME_ACTIVITY_ID = 'add_name';
 export function PeopleScreen({ eventStore, activityTypes = ACTIVITY_TYPES, initialFilter = 'all', onBack, members = null, memberIds = NO_MEMBERS, dataVersion = 0, initialOpenId = null, onCreateAccount, onOpenDuplicates, renderPersonExtra, nppProgress, linkedAccountFor, accountId = null, householdMemberIds = null, codeChanges = NO_CODE_CHANGES }: PeopleScreenProps) {
   const [load, setLoad] = useState<LoadState>({ kind: 'loading' });
   const [openId, setOpenId] = useState<string | null>(initialOpenId);
+  // Story 096: Back / edge swipe from a contact returns to the list.
+  useBackHandler(openId !== null, () => setOpenId(null), STRINGS.tabPeople);
   const [addedXp, setAddedXp] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<ContactsFilter>(initialFilter);
