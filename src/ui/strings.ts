@@ -226,7 +226,6 @@ export const STRINGS = {
   nhomNotMet: 'Chưa đạt hôm nay',
   nhomXpEach: (xp: number) => `👏 +${xp} XP mỗi lần`,
   nhomXpLimit: (max: number) => `Cổ vũ được cộng XP tối đa ${max} lần mỗi ngày.`,
-  nhomCheerXpHint: (xp: number, max: number) => `Bạn được +${xp} XP cho ${max} lần cổ vũ đầu tiên mỗi ngày.`,
   nhomCheerSentXp: (xp: number) => `Đã gửi lời cổ vũ · +${xp} XP`,
   nhomAllMet: '🎉 Cả nhóm đều đạt mục tiêu hôm nay!',
   nhomEmpty: 'Kết bạn với NPP khác để cùng giữ chuỗi ngày và cổ vũ nhau.',
@@ -343,7 +342,9 @@ export const STRINGS = {
   spouseCheered: 'Đã cổ vũ',
   cheerSpouseNote: 'Đứng chung mã số với bạn',
   cheerPickTitle: 'Gửi lời cổ vũ',
-  cheerMore: '↻ Câu khác',
+  cheerPickTitleFor: (name: string) => `Cổ vũ ${name}`,
+  cheerMore: 'Câu khác',
+  cheerCustomPlaceholder: 'Hoặc tự viết lời cổ vũ…',
   cheerPickLabel: 'Chọn một lời',
   cheerCustomLabel: 'Hoặc tự viết (tối đa 200 ký tự)',
   cheerSend: 'Gửi',
@@ -1334,4 +1335,14 @@ export function badgeProgressLabel(reached: number, total: number): string {
 /** Received cheer card title with the sender (story 049), e.g. "Lời cổ vũ từ Anh Bình". */
 export function cheerFromLabel(senderName: string): string {
   return `Lời cổ vũ từ ${senderName}`;
+}
+
+/** Story 098: the send button of the cheer popup, with the XP while cheering still earns some today. */
+export function cheerSendLabel(xp: number | null): string {
+  return xp === null ? STRINGS.cheerSend : `${STRINGS.cheerSend} +${xp} XP`;
+}
+
+/** Story 098: the character counter of the cheer text shows only in the last 40 characters. */
+export function cheerCounterVisible(length: number, max: number): boolean {
+  return length >= max - 40;
 }
