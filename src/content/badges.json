@@ -544,7 +544,7 @@
         100
       ],
       "description": "Số khách hàng khác nhau đã chốt",
-      "label": "{n} khách hàng"
+      "label": "{n} khách hàng đã chốt"
     },
     {
       "id": "task-care",
@@ -675,7 +675,7 @@
         100
       ],
       "description": "Số liên hệ đang có nhãn KH",
-      "label": "{n} khách hàng"
+      "label": "{n} khách hàng hiện có"
     },
     {
       "id": "f1-now",

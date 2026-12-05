@@ -205,3 +205,13 @@ describe('one icon per badge', () => {
     for (const icon of icons) expect(LESSON_ICONS[icon], icon).toBeDefined();
   });
 });
+
+// 2026-12-05: the two customer badges no longer both read "10 khách hàng".
+describe('customer badge labels', () => {
+  it('names closed customers and current customers differently', () => {
+    const parsed = parseBadges(badgesJson, LOADED_STAGES, LOADED_LESSONS.lessons);
+    const label = (id: string) => parsed.defs.find((d) => d.id === id)?.label;
+    expect(label('customers')).toBe('{n} khách hàng đã chốt');
+    expect(label('customers-now')).toBe('{n} khách hàng hiện có');
+  });
+});
