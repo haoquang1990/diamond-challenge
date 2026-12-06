@@ -1444,3 +1444,17 @@ body.dialog-open { overflow: hidden; }
   .phone-field__number { padding-left: 10px; padding-right: 8px; }
   .phone-field__row .phone-field__pick { width: 46px; }
 }
+
+/* Story 098: compact cheer popup. */
+.cheer-pick__head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.cheer-pick__head legend { float: left; padding: 0; }
+.cheer-pick__more { width: 40px; height: 40px; flex: none; }
+.cheer-pick__more svg { width: 20px; height: 20px; }
+.cheer-pick .cheer-pick__option { padding: 8px 12px; font-size: 0.95rem; }
+.cheer-pick__send { white-space: nowrap; }
+
+/* Story 099: ★ priority contacts. */
+.priority-star { flex: none; color: #ffc800; font-size: 1.05rem; line-height: 1; }
+.person-detail__star svg { fill: none; }
+.person-detail__star--on svg { fill: #ffc800; stroke: #e6a800; }
+.add-star { align-self: flex-start; }

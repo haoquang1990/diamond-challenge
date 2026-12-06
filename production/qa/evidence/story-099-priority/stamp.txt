@@ -1,0 +1,6 @@
+Reviewed-Content-Hash: src/ui/people-helpers.ts 66fb6483432e03e8b507a488f9d0ae5ee75ac651
+Reviewed-Content-Hash: src/data/progress-sync.ts 9f9e305c7311ffa5a6f4a71f86a556e0b928b6ad
+Reviewed-Content-Hash: src/ui/screens/people-screen.tsx 71aca3b6d2420702ce438173fb16e6651d05d2c5
+Reviewed-Content-Hash: src/ui/screens/person-form.tsx baae737af3eb6c6202862c3461934cd20f156c4a
+Reviewed-Content-Hash: src/ui/strings.ts 4054e9a448f4c1b865680ca9261081c43a7b22f9
+Reviewed-Content-Hash: src/ui/styles.css 25bbfb430db19c28af0396ca7b71189ae75d98a6

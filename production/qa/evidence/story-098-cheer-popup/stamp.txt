@@ -1,0 +1,4 @@
+Reviewed-Content-Hash: src/ui/screens/nhom-panel.tsx 288fd2333325e9ffaee60a0f04a7934e7625bd22
+Reviewed-Content-Hash: src/ui/strings.ts 883d0baabc071990b26b71dddacd7752c62737f0
+Reviewed-Content-Hash: src/ui/styles.css acd7e97702dd18be768f7ceea06187e679f64a48
+Reviewed-Content-Hash: src/config/game-config.json 5e4cd63e867efb001adbbc87947fa60ff8af08b3

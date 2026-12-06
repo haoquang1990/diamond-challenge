@@ -11,7 +11,7 @@ import { derivePeople } from '../../domain/people';
 import { computeShareProgress, otherMemberIds, weekStartKey } from '../../domain/progress';
 import { linkedContactNames, localDayKey } from '../group-helpers';
 import { PEOPLE_CONFIG } from '../people-config';
-import { STRINGS, noteCounterLabel } from '../strings';
+import { STRINGS, cheerCounterVisible, cheerSendLabel, noteCounterLabel } from '../strings';
 import { Dialog } from './person-form';
 
 const GROUP_CONFIG = parseGroupConfig(gameConfig);
@@ -39,6 +39,8 @@ export function useNhom({ clientPromise, accountId, eventStore, memberIds, onXp,
   const [myXpWeek, setMyXpWeek] = useState(0);
   const [reloadKey, setReloadKey] = useState(0);
   const [picking, setPicking] = useState<NhomPerson | null>(null);
+  /** Story 098: the XP this cheer would still earn today (shown on the send button), or null. */
+  const [pickXp, setPickXp] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ readonly text: string; readonly error: boolean } | null>(null);
 
@@ -107,18 +109,30 @@ export function useNhom({ clientPromise, accountId, eventStore, memberIds, onXp,
 
   const picker =
     picking === null ? null : (
-      <CheerPicker name={nameOf(picking)} busy={busy} error={notice?.error === true ? notice.text : null} onCancel={() => setPicking(null)} onSend={(m) => void send(picking, m)} />
+      <CheerPicker name={nameOf(picking)} xp={pickXp} busy={busy} error={notice?.error === true ? notice.text : null} onCancel={() => setPicking(null)} onSend={(m) => void send(picking, m)} />
     );
   return { people, nameOf, picker, notice, busy, open: (p: NhomPerson) => {
     setNotice(null);
     setPicking(p);
+    setPickXp(null);
+    const target = { toHouseholdId: p.householdId, ...(p.relation === 'spouse' || p.relation === 'friend' ? { toUserId: p.userId } : {}) };
+    void eventStore
+      .list()
+      .then((events) => {
+        const xp = buildCheerXpEvent(events, now(), timeZone, otherMemberIds(events, memberIds), target)?.payload.xp;
+        setPickXp(typeof xp === 'number' && xp > 0 ? xp : null);
+      })
+      .catch(() => setPickXp(null));
   }, refresh: () => setReloadKey((k) => k + 1), today: localDayKey(now()), now,
   /** ⏳ for this person now (from `nhomCard.streakRiskFromHour`, local time). */
   atRisk: (p: NhomPerson) => streakAtRisk(p, localDayKey(now()), localHour(now(), timeZone), CARD.streakRiskFromHour), ranking: people === null ? null : weeklyRanking(people, myXpWeek, weekStartKey(now(), timeZone)), weekStart: weekStartKey(now(), timeZone) };
 }
 
-/** "Gửi lời cổ vũ": a standard line or my own words. */
-function CheerPicker({ name, busy, error, onSend, onCancel }: { readonly name: string; readonly busy: boolean; readonly error: string | null; readonly onSend: (message: string) => void; readonly onCancel: () => void }) {
+/**
+ * "Cổ vũ [tên]": a standard line or my own words. Story 098: compact so it fits one screen — the
+ * name in the title, ↻ beside "Chọn một lời", 4 lines, a one-line field, the XP on the send button.
+ */
+function CheerPicker({ name, xp, busy, error, onSend, onCancel }: { readonly name: string; readonly xp: number | null; readonly busy: boolean; readonly error: string | null; readonly onSend: (message: string) => void; readonly onCancel: () => void }) {
   const [choice, setChoice] = useState(0);
   const [custom, setCustom] = useState('');
   // 2026-11-28: a few random lines of ~100; "Câu khác" shows others, never the batch just shown.
@@ -129,30 +143,41 @@ function CheerPicker({ name, busy, error, onSend, onCancel }: { readonly name: s
   };
   const chosen = custom.trim() !== '' ? cleanCheerMessage(custom) : (options[choice] ?? null);
   return (
-    <Dialog title={STRINGS.cheerPickTitle} onClose={onCancel}>
-      <p className="popup__body">
-        <strong>{name}</strong>
-      </p>
+    <Dialog title={STRINGS.cheerPickTitleFor(name)} onClose={onCancel}>
       <fieldset className="cheer-pick" disabled={custom.trim() !== '' || busy}>
-        <legend className="note__label">{STRINGS.cheerPickLabel}</legend>
+        <div className="cheer-pick__head">
+          <legend className="note__label">{STRINGS.cheerPickLabel}</legend>
+          {GROUP_CONFIG.cheerMessages.length > options.length && (
+            <button type="button" className="icon-button cheer-pick__more" onClick={more} aria-label={STRINGS.cheerMore} title={STRINGS.cheerMore}>
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+                <path d="M21 3v5h-5" />
+                <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+                <path d="M8 16H3v5" />
+              </svg>
+            </button>
+          )}
+        </div>
         {options.map((text, i) => (
           <label key={text} className={i === choice && custom.trim() === '' ? 'cheer-pick__option cheer-pick__option--on' : 'cheer-pick__option'}>
             <input type="radio" name="cheer-pick" checked={i === choice} onChange={() => setChoice(i)} />
             <span>{text}</span>
           </label>
         ))}
-        {GROUP_CONFIG.cheerMessages.length > options.length && (
-          <button type="button" className="button button--secondary cheer-pick__more" onClick={more}>
-            {STRINGS.cheerMore}
-          </button>
-        )}
       </fieldset>
       <label className="note popup__field">
-        <span className="note__label">{STRINGS.cheerCustomLabel}</span>
-        <textarea className="note__input" rows={2} maxLength={CHEER_MAX_LENGTH} value={custom} onChange={(e) => setCustom(e.target.value)} disabled={busy} />
-        <span className="popup__counter">{noteCounterLabel(custom.length, CHEER_MAX_LENGTH)}</span>
+        <input
+          className="note__input"
+          type="text"
+          maxLength={CHEER_MAX_LENGTH}
+          value={custom}
+          placeholder={STRINGS.cheerCustomPlaceholder}
+          aria-label={STRINGS.cheerCustomLabel}
+          onChange={(e) => setCustom(e.target.value)}
+          disabled={busy}
+        />
+        {cheerCounterVisible(custom.length, CHEER_MAX_LENGTH) && <span className="popup__counter">{noteCounterLabel(custom.length, CHEER_MAX_LENGTH)}</span>}
       </label>
-      <p className="message">{STRINGS.nhomCheerXpHint(CHEER_XP.xp, CHEER_XP.maxPerDay)}</p>
       {error !== null && (
         <p className="message message--error" role="alert">
           {error}
@@ -162,8 +187,8 @@ function CheerPicker({ name, busy, error, onSend, onCancel }: { readonly name: s
         <button type="button" className="button button--secondary" onClick={onCancel} disabled={busy}>
           {STRINGS.cheerCancel}
         </button>
-        <button type="button" className="button button--primary" onClick={() => chosen !== null && onSend(chosen)} disabled={chosen === null || busy || !navigator.onLine}>
-          {STRINGS.cheerSend}
+        <button type="button" className="button button--primary cheer-pick__send" onClick={() => chosen !== null && onSend(chosen)} disabled={chosen === null || busy || !navigator.onLine}>
+          {cheerSendLabel(xp)}
         </button>
       </div>
     </Dialog>

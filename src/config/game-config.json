@@ -5,7 +5,7 @@
   "push": { "vapidPublicKey": "" },
   "pushPrompt": { "snoozeDays": 3, "doneShowMs": 5000 },
   "cheerXp": { "xp": 5, "maxPerDay": 3 },
-  "cheerPicker": { "batchSize": 5 },
+  "cheerPicker": { "batchSize": 4 },
   "contactSuggest": { "maxMinutes": 120 },
   "nhomCard": { "needsShown": 3, "streakRiskFromHour": 18 },
   "reminder": {

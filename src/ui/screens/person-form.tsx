@@ -17,7 +17,7 @@ import {
 } from '../../domain/people';
 import type { PeopleConfig, Person, PersonPhone, PersonTaskDef } from '../../domain/people';
 import { CONTACT_STALE_DAYS, COUNTRY_CODES, NOTE_AUTOSAVE_MS, PEOPLE_CONFIG, PERSON_TASKS } from '../people-config';
-import { ADD_NAME_ID, activityInstant, composeActivityNote, parsePickedPhone, contactLinks, shouldSuggestContact, buildNoteChangeEvent, buildOwnerChange, buildPersonHistory, personAddedAt, calendarDaysSince, countDoneTasks, createNoteAutosave, duplicateCodeNames, findDuplicateCodes, findPeopleWithCode, accountPhoneDiffers, formatPhone, phoneProblemText, splitE164, summarizeHistory, summaryCounts, toLocalInputValue } from '../people-helpers';
+import { ADD_NAME_ID, activityInstant, buildPriorityChange, composeActivityNote, parsePickedPhone, contactLinks, shouldSuggestContact, buildNoteChangeEvent, buildOwnerChange, buildPersonHistory, personAddedAt, calendarDaysSince, countDoneTasks, createNoteAutosave, duplicateCodeNames, findDuplicateCodes, findPeopleWithCode, accountPhoneDiffers, formatPhone, phoneProblemText, splitE164, summarizeHistory, summaryCounts, toLocalInputValue } from '../people-helpers';
 import type { ContactTap, HistoryEntry, NoteAutosave, NoteSaveState, OwnerChoice } from '../people-helpers';
 import { useBackHandler } from '../use-back';
 import { LESSON_ICONS } from '../lesson-icons';
@@ -567,17 +567,22 @@ export interface AddPersonFormProps {
   /** People used for the non-blocking duplicate-name warning. */
   readonly people: readonly Person[];
   /** Writes the person; a rejected promise shows a save error and keeps the input. */
-  readonly onSubmit: (name: string, note: string, phone: PersonPhone | null, amwayCode: string | null) => Promise<void>;
+  readonly onSubmit: (name: string, note: string, phone: PersonPhone | null, amwayCode: string | null, extras: { readonly owner: OwnerChoice; readonly priority: boolean }) => Promise<void>;
   /** Hide the note and phone fields (compact variant; currently unused). */
   readonly compact?: boolean;
+  /** Story 099: my co-member's name, to offer "Phụ trách" as in the edit form; absent without one. */
+  readonly spouseName?: string;
 }
 
 /**
  * Name (required, trimmed) + optional note. An empty name is rejected with a
  * message and `onSubmit` is not called. A duplicate name only warns.
  */
-export function AddPersonForm({ people, onSubmit, compact = false }: AddPersonFormProps) {
+export function AddPersonForm({ people, onSubmit, compact = false, spouseName }: AddPersonFormProps) {
   const [name, setName] = useState('');
+  // Story 099: the same choices as editing a contact, plus my ★.
+  const [ownerSel, setOwnerSel] = useState<OwnerChoice>('me');
+  const [star, setStar] = useState(false);
   const [note, setNote] = useState('');
   const [country, setCountry] = useState(DEFAULT_COUNTRY);
   const [number, setNumber] = useState('');
@@ -610,8 +615,10 @@ export function AddPersonForm({ people, onSubmit, compact = false }: AddPersonFo
     setPhoneError(null);
     setCodeError(null);
     try {
-      await onSubmit(checked.name, note.trim(), phone.phone, amway.code);
+      await onSubmit(checked.name, note.trim(), phone.phone, amway.code, { owner: ownerSel, priority: star });
       setName('');
+      setOwnerSel('me');
+      setStar(false);
       setCode('');
       setNote('');
       setNumber('');
@@ -674,6 +681,26 @@ export function AddPersonForm({ people, onSubmit, compact = false }: AddPersonFo
           warning={typedCodeWarning(people, code)}
         />
       )}
+      {spouseName !== undefined && (
+        <div className="owner-field" role="radiogroup" aria-labelledby="add-owner-label">
+          <span id="add-owner-label" className="owner-field__label">
+            {STRINGS.ownerField}
+          </span>
+          <div className="owner-field__options">
+            {(['me', 'spouse', 'both'] as const).map((c) => (
+              <button key={c} type="button" role="radio" aria-checked={ownerSel === c} className={ownerSel === c ? 'owner-option owner-option--on' : 'owner-option'} onClick={() => setOwnerSel(c)} disabled={busy}>
+                {c === 'me' ? STRINGS.ownerMe : c === 'spouse' ? spouseName : STRINGS.ownerBoth}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      <button type="button" className={star ? 'owner-option owner-option--on add-star' : 'owner-option add-star'} aria-pressed={star} onClick={() => setStar((v) => !v)} disabled={busy}>
+        <span className="priority-star" aria-hidden="true">
+          {star ? '★' : '☆'}
+        </span>{' '}
+        {STRINGS.priorityAdd}
+      </button>
       {!compact && (
         <label className="note">
           <span className="note__label">{STRINGS.noteLabel}</span>
@@ -728,6 +755,8 @@ export interface PersonDetailProps {
   readonly linkedAccount?: { readonly displayName: string | null; readonly phone: string | null } | null;
   /** Story 074: the F1's new Amway code when this contact still holds the old one. */
   readonly newCode?: string | null;
+  /** Story 099: this contact is one of my ★ priority contacts. */
+  readonly priority?: boolean;
   /** Story 066 "Phụ trách": my id, my co-member's id and name, and who looks after it now. */
   readonly owner?: { readonly meId: string; readonly spouseId: string; readonly spouseName: string; readonly current: OwnerChoice };
   /** Re-read the log after any write. */
@@ -751,7 +780,7 @@ interface TaskUndo {
  * change in the "Sửa thông tin" popup. State of record is the event log; this only holds form
  * state.
  */
-export function PersonDetail({ eventStore, person, people, events, activityTypes, config = PEOPLE_CONFIG, authorLabel, createAccount, extra, linkedAccount = null, owner, newCode = null, onChanged, onBack }: PersonDetailProps) {
+export function PersonDetail({ eventStore, person, people, events, activityTypes, config = PEOPLE_CONFIG, authorLabel, createAccount, extra, linkedAccount = null, owner, newCode = null, priority = false, onChanged, onBack }: PersonDetailProps) {
   const [ownerSel, setOwnerSel] = useState<OwnerChoice>(owner?.current ?? 'me');
   const [name, setName] = useState(person.name);
   const [note, setNote] = useState(person.note);
@@ -763,6 +792,14 @@ export function PersonDetail({ eventStore, person, people, events, activityTypes
   const [code, setCode] = useState(person.amwayCode ?? '');
   const [codeError, setCodeError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const togglePriority = async () => {
+    try {
+      await eventStore.append(buildPriorityChange(person.personId, !priority));
+      await onChanged();
+    } catch (e) {
+      console.error('[people] could not save the priority', e);
+    }
+  };
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [taskUndo, setTaskUndo] = useState<TaskUndo | null>(null);
@@ -960,6 +997,20 @@ export function PersonDetail({ eventStore, person, people, events, activityTypes
             {person.name}
             {person.label != null && <LabelBadge label={person.label} />}
           </h1>
+          {/* Story 099: ☆ / ★ my priority contact (no XP, not an activity). */}
+          <button
+            type="button"
+            className={priority ? 'icon-button person-detail__star person-detail__star--on' : 'icon-button person-detail__star'}
+            aria-pressed={priority}
+            aria-label={priority ? STRINGS.priorityRemove : STRINGS.priorityAdd}
+            title={priority ? STRINGS.priorityRemove : STRINGS.priorityAdd}
+            onClick={() => void togglePriority()}
+            disabled={busy}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z" />
+            </svg>
+          </button>
           <button type="button" className="icon-button person-detail__edit" aria-label={STRINGS.personEditTitle} onClick={openEdit} disabled={busy}>
             <PencilIcon />
           </button>
