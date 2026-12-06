@@ -21,7 +21,7 @@ import type { EventPayload, EventStore, EventType, LogEvent, SyncStateStore } fr
 export const PERSONAL_EVENT_TYPES: readonly EventType[] = ['lesson_completed', 'activity_logged', 'settings_changed', 'cheer_sent', 'onboarding_step'];
 
 /** `settings_changed` payload keys that mark an achievement / stage acknowledgement (synced); every other settings key stays on the device. */
-export const PROGRESS_SETTINGS_KEYS: readonly string[] = ['achievementAcknowledged', 'stageAcknowledged', 'achievementsSeeded', 'badgesSeeded', 'contactSort', 'xpGoal', 'onboardingCollapsed'];
+export const PROGRESS_SETTINGS_KEYS: readonly string[] = ['achievementAcknowledged', 'stageAcknowledged', 'achievementsSeeded', 'badgesSeeded', 'contactSort', 'xpGoal', 'onboardingCollapsed', 'priorityPerson'];
 
 /** Prefix of the pull cursor id. Household ids are UUIDs, so `progressCursor:<account id>` never equals one. */
 export const PROGRESS_CURSOR_PREFIX = 'progressCursor:';
@@ -305,4 +305,9 @@ export function createProgressSyncController(deps: ProgressSyncDeps): ProgressSy
       listeners.clear();
     },
   };
+}
+
+/** Story 099: true when a settings payload is one that follows my account (synced). */
+export function isProgressSettingsEvent(payload: EventPayload): boolean {
+  return hasProgressSettingsKey(payload);
 }

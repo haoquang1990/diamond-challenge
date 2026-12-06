@@ -18,6 +18,9 @@ import {
   countContacts,
   readContactSort,
   sortContacts,
+  newPersonExtras,
+  pinPriority,
+  readPriorityPeople,
   duplicateCodeNames,
   filterContacts,
   findDuplicateCodes,
@@ -32,7 +35,7 @@ import {
   ownerChoice,
   readOwnerFilter,
 } from '../people-helpers';
-import type { ContactSort, ContactsFilter, OwnerFilter } from '../people-helpers';
+import type { ContactSort, ContactsFilter, OwnerChoice, OwnerFilter } from '../people-helpers';
 import { STRINGS, contactDaysAria, contactSortAria, duplicateCodeWarning, duplicatesEntryLabel, f1RowAria, filterChipLabel, shortDateLabel, xpLabel } from '../strings';
 import { useBackHandler } from '../use-back';
 import { AddPersonForm, Dialog, LabelBadge, PersonDetail } from './person-form';
@@ -149,6 +152,8 @@ export function PeopleScreen({ eventStore, activityTypes = ACTIVITY_TYPES, initi
 
   const { events } = load;
   const others = otherMemberIds(events, memberIds);
+  // Story 099: my ★ contacts (my own setting, synced with my account).
+  const priority = readPriorityPeople(events, others);
   const allPeople = derivePeople(events, PEOPLE_CONFIG);
   const people = allPeople.filter((p) => !p.archived);
   // Story 066 "Phụ trách": only with exactly one co-member whose id and mine are known.
@@ -175,6 +180,7 @@ export function PeopleScreen({ eventStore, activityTypes = ACTIVITY_TYPES, initi
         linkedAccount={opened.linkedUserId == null ? null : (linkedAccountFor?.(opened.linkedUserId) ?? null)}
         {...(owner === undefined ? {} : { owner: { ...owner, current: ownerChoice(opened, ownerOthers) } })}
         newCode={codeChangeFor(opened, codeChanges)}
+        priority={priority.has(opened.personId)}
         onChanged={reload}
         onBack={() => setOpenId(null)}
       />
@@ -184,7 +190,7 @@ export function PeopleScreen({ eventStore, activityTypes = ACTIVITY_TYPES, initi
   const addOpen = showAdd ?? people.length === 0;
   const addNameType = activityTypes.find((t) => t.id === ADD_NAME_ACTIVITY_ID);
 
-  async function addPerson(name: string, note: string, phone: PersonPhone | null, amwayCode: string | null): Promise<void> {
+  async function addPerson(name: string, note: string, phone: PersonPhone | null, amwayCode: string | null, extras: { readonly owner: OwnerChoice; readonly priority: boolean }): Promise<void> {
     setError(null);
     const personId = crypto.randomUUID();
     await eventStore.append({
@@ -196,6 +202,8 @@ export function PeopleScreen({ eventStore, activityTypes = ACTIVITY_TYPES, initi
         ...(amwayCode === null ? {} : { amwayCode }),
       },
     });
+    // Story 099: Phụ trách and my ★ chosen while adding.
+    for (const extra of newPersonExtras(personId, extras, owner === undefined ? null : { meId: owner.meId, spouseId: owner.spouseId })) await eventStore.append(extra);
     if (addNameType !== undefined) {
       try {
         await eventStore.append({
@@ -219,14 +227,14 @@ export function PeopleScreen({ eventStore, activityTypes = ACTIVITY_TYPES, initi
   const dupCodes = findDuplicateCodes(people);
   const ownerFilter: OwnerFilter = owner === undefined ? 'all' : readOwnerFilter(events, others);
   const ownerScoped = filterByOwner(allPeople, ownerFilter, ownerOthers);
-  const counts = countContacts(ownerScoped);
-  const ownerCounts = Object.fromEntries(OWNER_FILTERS.map((f) => [f, filterContacts(filterByOwner(allPeople, f, ownerOthers), filter).length])) as Record<OwnerFilter, number>;
-  const listed = filterContacts(ownerScoped, filter);
+  const counts = countContacts(ownerScoped, priority);
+  const ownerCounts = Object.fromEntries(OWNER_FILTERS.map((f) => [f, filterContacts(filterByOwner(allPeople, f, ownerOthers), filter, priority).length])) as Record<OwnerFilter, number>;
+  const listed = filterContacts(ownerScoped, filter, priority);
   // Story 052: my chosen order (synced with my account); an NPP-only order outside NPP falls back.
   const chosenSort = readContactSort(events, others);
   const sortOptions = CONTACT_SORTS.filter((k) => filter === 'npp' || !NPP_ONLY_SORTS.includes(k)).filter((k) => nppProgress !== undefined || (k !== 'xpTotal' && k !== 'xp7d'));
   const activeSort: ContactSort = sortOptions.includes(chosenSort) ? chosenSort : DEFAULT_CONTACT_SORT;
-  const inFilter = sortContacts(listed, allPeople, activeSort, nppProgress);
+  const inFilter = pinPriority(sortContacts(listed, allPeople, activeSort, nppProgress), priority);
   const now = new Date();
   const chooseSort = async (key: ContactSort) => {
     setSortOpen(false);
@@ -253,11 +261,13 @@ export function PeopleScreen({ eventStore, activityTypes = ACTIVITY_TYPES, initi
   const shown = searchPeopleByName(inFilter, query);
   const filterNames: Record<ContactsFilter, string> = {
     all: STRINGS.filterAll,
+    priority: STRINGS.filterPriority,
     kh: STRINGS.filterKh,
     npp: STRINGS.filterNpp,
   };
   const emptyText: Record<ContactsFilter, { title: string; body: string }> = {
     all: { title: STRINGS.emptyAllTitle, body: STRINGS.peopleEmptyBody },
+    priority: { title: STRINGS.filterPriority, body: STRINGS.emptyPriorityBody },
     kh: { title: STRINGS.filterKh, body: STRINGS.emptyKhBody },
     npp: { title: STRINGS.filterNpp, body: STRINGS.emptyNppBody },
   };
@@ -296,7 +306,7 @@ export function PeopleScreen({ eventStore, activityTypes = ACTIVITY_TYPES, initi
           {addOpen && (
             <>
               <h2 className="person-section__heading">{STRINGS.addPersonTitle}</h2>
-              <AddPersonForm people={people} onSubmit={addPerson} />
+              <AddPersonForm people={people} onSubmit={addPerson} {...(owner === undefined ? {} : { spouseName: owner.spouseName })} />
             </>
           )}
           {error !== null && (
@@ -373,7 +383,14 @@ export function PeopleScreen({ eventStore, activityTypes = ACTIVITY_TYPES, initi
               <li key={f}>
                 <button type="button" className={f === filter ? 'sort-option sort-option--on' : 'sort-option'} aria-pressed={f === filter} onClick={() => { setFilter(f); setFilterOpen(false); }}>
                   <span className="sort-option__text">
-                    <span className="sort-option__name">{filterNames[f]}</span>
+                    <span className="sort-option__name">
+                      {f === 'priority' && (
+                        <span className="priority-star" aria-hidden="true">
+                          ★{' '}
+                        </span>
+                      )}
+                      {filterNames[f]}
+                    </span>
                   </span>
                   <span className="sort-option__end">
                     <span className="sort-option__count">{counts[f]}</span>
@@ -447,13 +464,20 @@ export function PeopleScreen({ eventStore, activityTypes = ACTIVITY_TYPES, initi
                   <span className="person-row__main">
                     {(() => {
                       // Story 064: orange dot = my spouse added it, purple = both of us had it before the merge.
+                      // Story 099: ★ after the name for my priority contacts.
                       const dot = addedByDot(person, ownerOthers);
-                      return dot === null ? (
+                      const star = priority.has(person.personId);
+                      return dot === null && !star ? (
                         <span className="person-row__name">{person.name}</span>
                       ) : (
                         <span className="person-row__name-line">
                           <span className="person-row__name">{person.name}</span>
-                          <span className={`added-dot added-dot--${dot}`} role="img" aria-label={STRINGS.addedByDot[dot]} />
+                          {star && (
+                            <span className="priority-star" role="img" aria-label={STRINGS.priorityOn}>
+                              ★
+                            </span>
+                          )}
+                          {dot !== null && <span className={`added-dot added-dot--${dot}`} role="img" aria-label={STRINGS.addedByDot[dot]} />}
                         </span>
                       );
                     })()}

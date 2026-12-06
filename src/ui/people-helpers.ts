@@ -85,10 +85,12 @@ export function listUnassignedActivities(
 }
 
 /** Filter chips of the Làm tab (person list). */
-export type ContactsFilter = 'all' | 'kh' | 'npp';
+export type ContactsFilter = 'all' | 'priority' | 'kh' | 'npp';
 
 /** Chip order in the UI; the first is the default. */
-export const CONTACTS_FILTERS: readonly ContactsFilter[] = ['all', 'kh', 'npp'];
+export const CONTACTS_FILTERS: readonly ContactsFilter[] = ['all', 'priority', 'kh', 'npp'];
+
+const NO_PRIORITY: ReadonlySet<string> = new Set();
 
 /**
  * People shown under one filter chip (no separate lists, one source).
@@ -96,11 +98,14 @@ export const CONTACTS_FILTERS: readonly ContactsFilter[] = ['all', 'kh', 'npp'];
  * - kh: label KH, longest without contact first.
  * - npp: label NPP, newest NPP first.
  */
-export function filterContacts(people: readonly Person[], filter: ContactsFilter): Person[] {
+export function filterContacts(people: readonly Person[], filter: ContactsFilter, priority: ReadonlySet<string> = NO_PRIORITY): Person[] {
   const newestFirst = (list: readonly Person[]): Person[] => [...list].reverse();
   switch (filter) {
     case 'all':
       return newestFirst(people.filter((p) => !p.archived));
+    case 'priority':
+      // Story 099: my ★ contacts.
+      return newestFirst(people.filter((p) => !p.archived && priority.has(p.personId)));
     case 'kh':
       return sortCustomersByLastContact(people.filter((p) => !p.archived && p.label === 'KH'));
     case 'npp':
@@ -135,9 +140,10 @@ export function searchPeopleByName(people: readonly Person[], query: string): Pe
 }
 
 /** Number of people under each filter chip. */
-export function countContacts(people: readonly Person[]): Record<ContactsFilter, number> {
+export function countContacts(people: readonly Person[], priority: ReadonlySet<string> = NO_PRIORITY): Record<ContactsFilter, number> {
   return {
     all: filterContacts(people, 'all').length,
+    priority: filterContacts(people, 'priority', priority).length,
     kh: filterContacts(people, 'kh').length,
     npp: filterContacts(people, 'npp').length,
   };
@@ -732,4 +738,43 @@ export function parsePickedPhone(raw: string, codes: readonly { readonly code: s
   const cc = defaultCountry.slice(1);
   const national = defaultCountry === VN_COUNTRY && digits.startsWith(cc) && digits.length === cc.length + 9 ? digits.slice(cc.length) : digits;
   return { country: defaultCountry, number: tidyNationalNumber(defaultCountry, national) };
+}
+
+/**
+ * Story 099: my ★ contacts — the latest `settings_changed { priorityPerson: { personId, on } }`
+ * of each person, mine only (`others` = my household's other members), undone ones skipped. Pure.
+ */
+export function readPriorityPeople(events: readonly LogEvent[], others: ReadonlySet<string>): Set<string> {
+  const undone = new Set<string>();
+  for (const e of events) if (typeof e.payload.compensates === 'string') undone.add(e.payload.compensates);
+  const on = new Set<string>();
+  for (const e of events) {
+    if (e.type !== 'settings_changed' || undone.has(e.id) || others.has(e.userId)) continue;
+    const v = e.payload.priorityPerson as { personId?: unknown; on?: unknown } | undefined;
+    if (v === undefined || typeof v.personId !== 'string' || typeof v.on !== 'boolean') continue;
+    if (v.on) on.add(v.personId);
+    else on.delete(v.personId);
+  }
+  return on;
+}
+
+/** Story 099: the setting that stars (or unstars) a contact for me. Pure. */
+export function buildPriorityChange(personId: string, on: boolean): { readonly type: 'settings_changed'; readonly payload: { readonly priorityPerson: { readonly personId: string; readonly on: boolean } } } {
+  return { type: 'settings_changed', payload: { priorityPerson: { personId, on } } };
+}
+
+/** Story 099: my ★ contacts first, each group keeping its order. Pure. */
+export function pinPriority<T extends { readonly personId: string }>(list: readonly T[], priority: ReadonlySet<string>): T[] {
+  return [...list.filter((p) => priority.has(p.personId)), ...list.filter((p) => !priority.has(p.personId))];
+}
+
+/**
+ * Story 099: what a new contact needs besides `person_added` — Phụ trách when it is not only me
+ * (needs my co-member; without one nothing is written) and my ★. Pure.
+ */
+export function newPersonExtras(personId: string, choice: { readonly owner: OwnerChoice; readonly priority: boolean }, ids: { readonly meId: string; readonly spouseId: string } | null): NewEvent[] {
+  const out: NewEvent[] = [];
+  if (choice.owner !== 'me' && ids !== null) out.push(buildOwnerChange(personId, choice.owner, ids.meId, ids.spouseId));
+  if (choice.priority) out.push(buildPriorityChange(personId, true));
+  return out;
 }
