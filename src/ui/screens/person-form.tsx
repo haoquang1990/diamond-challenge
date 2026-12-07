@@ -17,8 +17,10 @@ import {
 } from '../../domain/people';
 import type { PeopleConfig, Person, PersonPhone, PersonTaskDef } from '../../domain/people';
 import { CONTACT_STALE_DAYS, COUNTRY_CODES, NOTE_AUTOSAVE_MS, PEOPLE_CONFIG, PERSON_TASKS } from '../people-config';
-import { ADD_NAME_ID, activityInstant, buildPriorityChange, composeActivityNote, parsePickedPhone, contactLinks, shouldSuggestContact, buildNoteChangeEvent, buildOwnerChange, buildPersonHistory, personAddedAt, calendarDaysSince, countDoneTasks, createNoteAutosave, duplicateCodeNames, findDuplicateCodes, findPeopleWithCode, accountPhoneDiffers, formatPhone, phoneProblemText, splitE164, summarizeHistory, summaryCounts, toLocalInputValue } from '../people-helpers';
-import type { ContactTap, HistoryEntry, NoteAutosave, NoteSaveState, OwnerChoice } from '../people-helpers';
+import { ADD_NAME_ID, PRIORITY_LEVELS, activityInstant, buildPriorityChange, composeActivityNote, parsePickedPhone, contactLinks, shouldSuggestContact, buildNoteChangeEvent, buildOwnerChange, buildPersonHistory, personAddedAt, calendarDaysSince, countDoneTasks, createNoteAutosave, duplicateCodeNames, findDuplicateCodes, findPeopleWithCode, accountPhoneDiffers, formatPhone, phoneProblemText, splitE164, summarizeHistory, summaryCounts, toLocalInputValue } from '../people-helpers';
+import type { ContactTap, HistoryEntry, NoteAutosave, NoteSaveState, OwnerChoice, PriorityLevel } from '../people-helpers';
+import { daysUntilBirthday, localDate, validateBirthdayInput } from '../../domain/birthday';
+import type { PersonBirthday } from '../../domain/birthday';
 import { useBackHandler } from '../use-back';
 import { LESSON_ICONS } from '../lesson-icons';
 import type { IconShape } from '../lesson-icons';
@@ -27,6 +29,8 @@ import type { IconShape } from '../lesson-icons';
 const CONTACT_TASK_ID = 'contact';
 import {
   STRINGS,
+  birthdayCountdown,
+  birthdayDate,
   activityTimeTooOldLabel,
   linkedAccountLine,
   linkedPhoneDiffersLabel,
@@ -567,7 +571,7 @@ export interface AddPersonFormProps {
   /** People used for the non-blocking duplicate-name warning. */
   readonly people: readonly Person[];
   /** Writes the person; a rejected promise shows a save error and keeps the input. */
-  readonly onSubmit: (name: string, note: string, phone: PersonPhone | null, amwayCode: string | null, extras: { readonly owner: OwnerChoice; readonly priority: boolean }) => Promise<void>;
+  readonly onSubmit: (name: string, note: string, phone: PersonPhone | null, amwayCode: string | null, extras: { readonly owner: OwnerChoice; readonly priority: PriorityLevel | null; readonly birthday: PersonBirthday | null }) => Promise<void>;
   /** Hide the note and phone fields (compact variant; currently unused). */
   readonly compact?: boolean;
   /** Story 099: my co-member's name, to offer "Phụ trách" as in the edit form; absent without one. */
@@ -580,9 +584,11 @@ export interface AddPersonFormProps {
  */
 export function AddPersonForm({ people, onSubmit, compact = false, spouseName }: AddPersonFormProps) {
   const [name, setName] = useState('');
-  // Story 099: the same choices as editing a contact, plus my ★.
+  // Stories 099–100: the same choices as editing a contact, plus the birthday and my priority level.
   const [ownerSel, setOwnerSel] = useState<OwnerChoice>('me');
-  const [star, setStar] = useState(false);
+  const [level, setLevel] = useState<PriorityLevel | null>(null);
+  const [bday, setBday] = useState<BirthdayBoxes>(NO_BIRTHDAY);
+  const [bdayError, setBdayError] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const [country, setCountry] = useState(DEFAULT_COUNTRY);
   const [number, setNumber] = useState('');
@@ -610,15 +616,21 @@ export function AddPersonForm({ people, onSubmit, compact = false, spouseName }:
       setCodeError(STRINGS.amwayCodeInvalid);
       return;
     }
+    const birthday = validateBirthdayInput(bday.day, bday.month, bday.year, new Date().getFullYear());
+    if (!birthday.ok) {
+      setBdayError(STRINGS.birthdayInvalid);
+      return;
+    }
     setBusy(true);
     setError(null);
     setPhoneError(null);
     setCodeError(null);
     try {
-      await onSubmit(checked.name, note.trim(), phone.phone, amway.code, { owner: ownerSel, priority: star });
+      await onSubmit(checked.name, note.trim(), phone.phone, amway.code, { owner: ownerSel, priority: level, birthday: birthday.birthday });
       setName('');
       setOwnerSel('me');
-      setStar(false);
+      setLevel(null);
+      setBday(NO_BIRTHDAY);
       setCode('');
       setNote('');
       setNumber('');
@@ -681,6 +693,17 @@ export function AddPersonForm({ people, onSubmit, compact = false, spouseName }:
           warning={typedCodeWarning(people, code)}
         />
       )}
+      {!compact && (
+        <BirthdayInput
+          value={bday}
+          onChange={(v) => {
+            setBday(v);
+            setBdayError(null);
+          }}
+          disabled={busy}
+          error={bdayError}
+        />
+      )}
       {spouseName !== undefined && (
         <div className="owner-field" role="radiogroup" aria-labelledby="add-owner-label">
           <span id="add-owner-label" className="owner-field__label">
@@ -695,12 +718,7 @@ export function AddPersonForm({ people, onSubmit, compact = false, spouseName }:
           </div>
         </div>
       )}
-      <button type="button" className={star ? 'owner-option owner-option--on add-star' : 'owner-option add-star'} aria-pressed={star} onClick={() => setStar((v) => !v)} disabled={busy}>
-        <span className="priority-star" aria-hidden="true">
-          {star ? '★' : '☆'}
-        </span>{' '}
-        {STRINGS.priorityAdd}
-      </button>
+      <PriorityPicker value={level} onChange={setLevel} disabled={busy} label={STRINGS.priorityLabelOptional} />
       {!compact && (
         <label className="note">
           <span className="note__label">{STRINGS.noteLabel}</span>
@@ -755,8 +773,8 @@ export interface PersonDetailProps {
   readonly linkedAccount?: { readonly displayName: string | null; readonly phone: string | null } | null;
   /** Story 074: the F1's new Amway code when this contact still holds the old one. */
   readonly newCode?: string | null;
-  /** Story 099: this contact is one of my ★ priority contacts. */
-  readonly priority?: boolean;
+  /** Stories 099–100: my priority level of this contact, null when none. */
+  readonly priority?: PriorityLevel | null;
   /** Story 066 "Phụ trách": my id, my co-member's id and name, and who looks after it now. */
   readonly owner?: { readonly meId: string; readonly spouseId: string; readonly spouseName: string; readonly current: OwnerChoice };
   /** Re-read the log after any write. */
@@ -780,7 +798,7 @@ interface TaskUndo {
  * change in the "Sửa thông tin" popup. State of record is the event log; this only holds form
  * state.
  */
-export function PersonDetail({ eventStore, person, people, events, activityTypes, config = PEOPLE_CONFIG, authorLabel, createAccount, extra, linkedAccount = null, owner, newCode = null, priority = false, onChanged, onBack }: PersonDetailProps) {
+export function PersonDetail({ eventStore, person, people, events, activityTypes, config = PEOPLE_CONFIG, authorLabel, createAccount, extra, linkedAccount = null, owner, newCode = null, priority = null, onChanged, onBack }: PersonDetailProps) {
   const [ownerSel, setOwnerSel] = useState<OwnerChoice>(owner?.current ?? 'me');
   const [name, setName] = useState(person.name);
   const [note, setNote] = useState(person.note);
@@ -791,10 +809,12 @@ export function PersonDetail({ eventStore, person, people, events, activityTypes
   const [phoneError, setPhoneError] = useState<string | null>(null);
   const [code, setCode] = useState(person.amwayCode ?? '');
   const [codeError, setCodeError] = useState<string | null>(null);
+  const [bday, setBday] = useState<BirthdayBoxes>(() => birthdayBoxes(person.birthday ?? null));
+  const [bdayError, setBdayError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const togglePriority = async () => {
+  const setPriority = async (level: PriorityLevel | null) => {
     try {
-      await eventStore.append(buildPriorityChange(person.personId, !priority));
+      await eventStore.append(buildPriorityChange(person.personId, level));
       await onChanged();
     } catch (e) {
       console.error('[people] could not save the priority', e);
@@ -816,7 +836,9 @@ export function PersonDetail({ eventStore, person, people, events, activityTypes
   const typedKey = number.trim() === '' ? '' : phoneKey({ country, number: number.replace(/\s+/g, '') });
   const savedKey = (person.phone?.number ?? '') === '' ? '' : phoneKey({ country: savedCountry, number: person.phone?.number ?? '' });
   const ownerChanged = owner !== undefined && ownerSel !== owner.current;
-  const dirty = ownerChanged || name !== person.name || typedKey !== savedKey || (typedKey === '' && country !== savedCountry) || code !== (person.amwayCode ?? '');
+  const savedBday = birthdayBoxes(person.birthday ?? null);
+  const bdayChanged = bday.day.trim() !== savedBday.day || bday.month.trim() !== savedBday.month || bday.year.trim() !== savedBday.year;
+  const dirty = bdayChanged || ownerChanged || name !== person.name || typedKey !== savedKey || (typedKey === '' && country !== savedCountry) || code !== (person.amwayCode ?? '');
   const duplicate = name.trim() !== '' && findDuplicateNames(people, name, person.personId).duplicate;
   const sameCode = findDuplicateCodes(people).get(person.personId);
   const tasks = pendingTasks(person, config);
@@ -873,6 +895,8 @@ export function PersonDetail({ eventStore, person, people, events, activityTypes
     setNumber(tidyNationalNumber(person.phone?.country ?? DEFAULT_COUNTRY, person.phone?.number ?? ''));
     setCode(person.amwayCode ?? '');
     setOwnerSel(owner?.current ?? 'me');
+    setBday(birthdayBoxes(person.birthday ?? null));
+    setBdayError(null);
     setError(null);
     setPhoneError(null);
     setCodeError(null);
@@ -912,6 +936,12 @@ export function PersonDetail({ eventStore, person, people, events, activityTypes
         return;
       }
       setCodeError(null);
+      const birthday = validateBirthdayInput(bday.day, bday.month, bday.year, new Date().getFullYear());
+      if (!birthday.ok) {
+        setBdayError(STRINGS.birthdayInvalid);
+        return;
+      }
+      setBdayError(null);
       await eventStore.append({
         type: 'person_updated',
         payload: {
@@ -919,6 +949,7 @@ export function PersonDetail({ eventStore, person, people, events, activityTypes
           name: checked.name,
           phone: phone.phone ?? { country, number: '' },
           amwayCode: amway.code ?? '',
+          ...(bdayChanged ? { birthday: birthday.birthday } : {}),
           ...(owner !== undefined && ownerChanged ? buildOwnerChange(person.personId, ownerSel, owner.meId, owner.spouseId).payload : {}),
         },
       });
@@ -997,20 +1028,6 @@ export function PersonDetail({ eventStore, person, people, events, activityTypes
             {person.name}
             {person.label != null && <LabelBadge label={person.label} />}
           </h1>
-          {/* Story 099: ☆ / ★ my priority contact (no XP, not an activity). */}
-          <button
-            type="button"
-            className={priority ? 'icon-button person-detail__star person-detail__star--on' : 'icon-button person-detail__star'}
-            aria-pressed={priority}
-            aria-label={priority ? STRINGS.priorityRemove : STRINGS.priorityAdd}
-            title={priority ? STRINGS.priorityRemove : STRINGS.priorityAdd}
-            onClick={() => void togglePriority()}
-            disabled={busy}
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z" />
-            </svg>
-          </button>
           <button type="button" className="icon-button person-detail__edit" aria-label={STRINGS.personEditTitle} onClick={openEdit} disabled={busy}>
             <PencilIcon />
           </button>
@@ -1030,6 +1047,13 @@ export function PersonDetail({ eventStore, person, people, events, activityTypes
             STRINGS.personCodeNone
           )}
         </p>
+        {person.birthday != null && (
+          <p className="person-detail__birthday">
+            <span aria-hidden="true">🎂</span> {birthdayDate(person.birthday)} · {birthdayCountdown(daysUntilBirthday(person.birthday, localDate(new Date())))}
+          </p>
+        )}
+        {/* Stories 099–100: my priority level, set here at once (no XP, not an activity). */}
+        <PriorityPicker value={priority} onChange={(lv) => void setPriority(lv)} disabled={busy} label={STRINGS.priorityLabel} inline />
         {links !== null && (
           <div className="contact-actions">
             {(
@@ -1335,6 +1359,15 @@ export function PersonDetail({ eventStore, person, people, events, activityTypes
               error={codeError}
               warning={typedCodeWarning(people, code, person.personId)}
             />
+            <BirthdayInput
+              value={bday}
+              onChange={(v) => {
+                setBday(v);
+                setBdayError(null);
+              }}
+              disabled={busy}
+              error={bdayError}
+            />
             {duplicate && (
               <p className="message message--warn" role="status">
                 {STRINGS.personDuplicateWarning}
@@ -1507,6 +1540,94 @@ export function PersonDetail({ eventStore, person, people, events, activityTypes
 }
 
 /** KH / NPP badge. */
+/** Story 100: the three birthday boxes as typed. */
+interface BirthdayBoxes {
+  readonly day: string;
+  readonly month: string;
+  readonly year: string;
+}
+
+const NO_BIRTHDAY: BirthdayBoxes = { day: '', month: '', year: '' };
+
+function birthdayBoxes(b: PersonBirthday | null): BirthdayBoxes {
+  return b === null ? NO_BIRTHDAY : { day: String(b.day), month: String(b.month), year: b.year === null ? '' : String(b.year) };
+}
+
+/** Story 100: Ngày / Tháng / Năm boxes (numeric keyboard), the year optional. */
+function BirthdayInput({ value, onChange, disabled, error }: { readonly value: BirthdayBoxes; readonly onChange: (v: BirthdayBoxes) => void; readonly disabled: boolean; readonly error: string | null }) {
+  const labelId = useId();
+  const box = (key: keyof BirthdayBoxes, placeholder: string, max: number) => (
+    <input
+      className="note__input"
+      type="text"
+      inputMode="numeric"
+      maxLength={max}
+      value={value[key]}
+      placeholder={placeholder}
+      aria-label={placeholder}
+      onChange={(e) => onChange({ ...value, [key]: e.target.value.replace(/\D/g, '') })}
+      disabled={disabled}
+      autoComplete="off"
+    />
+  );
+  return (
+    <div className="note birthday-field" role="group" aria-labelledby={labelId}>
+      <span id={labelId} className="note__label">
+        {STRINGS.birthdayLabel}
+      </span>
+      <div className="birthday-field__boxes">
+        {box('day', STRINGS.birthdayDay, 2)}
+        {box('month', STRINGS.birthdayMonth, 2)}
+        {box('year', STRINGS.birthdayYear, 4)}
+      </div>
+      {error !== null ? (
+        <p className="message message--error" role="alert">
+          {error}
+        </p>
+      ) : (
+        <p className="birthday-field__hint">{STRINGS.birthdayYearHint}</p>
+      )}
+    </div>
+  );
+}
+
+/** Story 100: my priority level A/B/C; tapping the chosen one clears it. `inline` puts the label on the same row. */
+function PriorityPicker({ value, onChange, disabled, label, inline = false }: { readonly value: PriorityLevel | null; readonly onChange: (v: PriorityLevel | null) => void; readonly disabled: boolean; readonly label: string; readonly inline?: boolean }) {
+  const labelId = useId();
+  return (
+    <div className={inline ? 'priority-field priority-field--inline' : 'priority-field'} role="radiogroup" aria-labelledby={labelId}>
+      <span id={labelId} className="priority-field__label">
+        {label}
+      </span>
+      <div className="priority-field__options">
+        {PRIORITY_LEVELS.map((lv) => (
+          <button
+            key={lv}
+            type="button"
+            role="radio"
+            aria-checked={value === lv}
+            aria-label={STRINGS.priorityLevelAria(lv)}
+            className={value === lv ? `priority-option priority-option--${lv} priority-option--on` : 'priority-option'}
+            onClick={() => onChange(value === lv ? null : lv)}
+            disabled={disabled}
+          >
+            {lv}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Story 100: my level A/B/C as a small letter after a name; `decorative` when the text says it already. */
+export function PriorityBadge({ level, decorative = false }: { readonly level: PriorityLevel; readonly decorative?: boolean }) {
+  return (
+    <span className={`priority-badge priority-badge--${level}`} {...(decorative ? { 'aria-hidden': true } : { role: 'img', 'aria-label': STRINGS.priorityLevelAria(level) })}>
+      {level}
+    </span>
+  );
+}
+
 export function LabelBadge({ label }: { readonly label: 'KH' | 'NPP' }) {
   return <span className={label === 'KH' ? 'badge badge--kh' : 'badge badge--npp'}>{label === 'KH' ? STRINGS.labelKh : STRINGS.labelNpp}</span>;
 }

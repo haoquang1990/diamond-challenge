@@ -10,6 +10,8 @@
  * Merges (story 026): `person_merged` / `person_not_duplicate` are resolved at read time by
  * {@link deriveMerges}; neither carries `xp`, so merging or splitting never changes total XP.
  */
+import { readBirthday } from './birthday';
+import type { PersonBirthday } from './birthday';
 import type { LogEvent, NewEvent } from '../data/event-store';
 
 /** Id of the stage counted as "Khách hàng" in the 30x30 board. */
@@ -157,6 +159,8 @@ export interface Person {
   readonly addedBy?: readonly string[];
   /** Accounts that look after it ("Phụ trách", story 066), set in Sửa thông tin; absent means {@link addedBy}. */
   readonly owners?: readonly string[];
+  /** Story 100: birthday, or null/absent when none. */
+  readonly birthday?: PersonBirthday | null;
 }
 
 /** Result of {@link buildTaskCompletionEvent}. */
@@ -507,6 +511,7 @@ interface MutablePerson {
   lastContactAt: string;
   /** First KH closing (or legacy customer stage); where the label returns after a cancelled sponsorship. */
   khAt: string | null;
+  birthday: PersonBirthday | null;
 }
 
 function readPhone(raw: unknown): PersonPhone | null | undefined {
@@ -674,6 +679,7 @@ function foldMerged(
     if (keep.phone === null) keep.phone = phone;
     else if (phoneKey(keep.phone) !== phoneKey(phone) && !keep.phones.some((x) => phoneKey(x) === phoneKey(phone))) keep.phones.push(phone);
   }
+  if (keep.birthday === null) keep.birthday = gone.birthday;
   if (keep.amwayCode === null) keep.amwayCode = gone.amwayCode;
   else if (gone.amwayCode !== null && gone.amwayCode !== keep.amwayCode) {
     keep.amwayCode = (merge.amwayCode === undefined ? undefined : readCode(merge.amwayCode)) ?? keep.amwayCode;
@@ -704,6 +710,8 @@ function applyLateUpdate(
   const code = readCode(p.amwayCode);
   if (code != null && keep.amwayCode === null) keep.amwayCode = code;
   if (isNonEmptyString(p.linkedUserId) && keep.linkedUserId === null) keep.linkedUserId = p.linkedUserId.trim();
+  const birthday = readBirthday(p.birthday);
+  if (birthday != null && keep.birthday === null) keep.birthday = birthday;
 }
 
 function setLabel(person: MutablePerson, next: PersonLabel | null, timestamp: string): void {
@@ -808,6 +816,7 @@ export function derivePeople(events: readonly LogEvent[], config: PeopleConfig):
         done: new Set(),
         lastContactAt: e.timestamp,
         khAt: null,
+        birthday: readBirthday(p.birthday) ?? null,
       });
       continue;
     }
@@ -840,6 +849,8 @@ export function derivePeople(events: readonly LogEvent[], config: PeopleConfig):
       if (isNonEmptyString(p.linkedUserId)) person.linkedUserId = p.linkedUserId.trim();
       const owners = readOwners(p.owners);
       if (owners !== null) person.owners = owners;
+      const birthday = readBirthday(p.birthday);
+      if (birthday !== undefined) person.birthday = birthday;
     } else if (e.type === 'person_stage_changed') {
       const to = p.to;
       const target = people.get(rootOf.get(personId) ?? personId);
@@ -873,6 +884,7 @@ export function derivePeople(events: readonly LogEvent[], config: PeopleConfig):
     nppAt: m.label === 'NPP' ? m.labelledAt : null,
     addedBy: m.addedBy,
     ...(m.owners === null ? {} : { owners: m.owners }),
+    birthday: m.birthday,
   }));
 }
 

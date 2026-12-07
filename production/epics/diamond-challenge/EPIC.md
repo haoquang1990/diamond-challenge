@@ -113,6 +113,7 @@ Theo Build order của brief: nhật ký sự kiện + XP/streak → Làm + Hôm
 | 097 | Lấy số từ danh bạ máy / dán số | UI | Complete | N/A |
 | 098 | Popup cổ vũ gọn, vừa một màn hình | UI | Complete | N/A |
 | 099 | Đánh dấu ưu tiên ★ và form tạo giống form sửa | UI | Complete | N/A |
+| 100 | Ưu tiên A/B/C và ngày sinh của liên hệ | UI | Complete | N/A |
 
 > 012–014 thay mô hình giai đoạn bằng việc cần làm + nhãn KH/NPP theo phản hồi dùng thử (2026-11-04, `design/gdd/crm.md`). Thứ tự gợi ý: 012 → 013 → 014 → 011.
 

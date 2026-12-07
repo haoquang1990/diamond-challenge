@@ -159,11 +159,19 @@ export const STRINGS = {
   peopleEmptyBody: 'Hãy thêm người đầu tiên bạn quen. Bắt đầu bằng một cái tên, thế là đủ.',
   filterAll: 'Tất cả',
   filterKh: 'Khách hàng',
-  filterPriority: 'Ưu tiên',
-  emptyPriorityBody: 'Mở một người và bấm ☆ cạnh tên để đưa họ lên đầu danh sách.',
-  priorityOn: 'Ưu tiên',
-  priorityAdd: 'Đánh dấu ưu tiên',
-  priorityRemove: 'Bỏ ưu tiên',
+  filterPriority: (level: string) => `Ưu tiên ${level}`,
+  emptyPriorityBody: 'Mở một người và chọn mức ưu tiên A, B hoặc C để xếp thứ tự liên hệ.',
+  priorityLabel: 'Ưu tiên',
+  priorityLabelOptional: 'Ưu tiên (không bắt buộc)',
+  priorityLevelAria: (level: string) => `Ưu tiên ${level}`,
+  birthdayLabel: 'Ngày sinh (không bắt buộc)',
+  birthdayDay: 'Ngày',
+  birthdayMonth: 'Tháng',
+  birthdayYear: 'Năm',
+  birthdayYearHint: 'Năm có thể bỏ trống',
+  birthdayInvalid: 'Ngày sinh không hợp lệ.',
+  birthdayToday: 'Sinh nhật hôm nay',
+  birthdayCardTitle: 'Sinh nhật sắp tới',
   filterNpp: 'NPP',
   filterArchived: 'Đã lưu trữ',
   filterBarLabel: 'Lọc danh bạ',
@@ -1350,4 +1358,25 @@ export function cheerSendLabel(xp: number | null): string {
 /** Story 098: the character counter of the cheer text shows only in the last 40 characters. */
 export function cheerCounterVisible(length: number, max: number): boolean {
   return length >= max - 40;
+}
+
+/** Story 100: "10/12/1985" or "10/12". */
+export function birthdayDate(b: { readonly day: number; readonly month: number; readonly year: number | null }): string {
+  const dm = `${String(b.day).padStart(2, '0')}/${String(b.month).padStart(2, '0')}`;
+  return b.year === null ? dm : `${dm}/${b.year}`;
+}
+
+/** Story 100: how far away a birthday is: "hôm nay", "ngày mai", "còn 3 ngày". */
+export function birthdayCountdown(days: number): string {
+  return days === 0 ? 'hôm nay' : days === 1 ? 'ngày mai' : `còn ${days} ngày`;
+}
+
+const WEEKDAYS = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+
+/** Story 100: Hôm nay card row: "Hôm nay", "Ngày mai", "Thứ Năm 10/12 · còn 3 ngày". */
+export function birthdayWhen(days: number, date: Date): string {
+  if (days === 0) return 'Hôm nay';
+  if (days === 1) return 'Ngày mai';
+  const dm = `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}`;
+  return `${WEEKDAYS[date.getDay()] ?? ''} ${dm} · ${birthdayCountdown(days)}`;
 }

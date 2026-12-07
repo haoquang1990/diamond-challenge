@@ -38,6 +38,6 @@ describe('archived contacts come back (story 043)', () => {
   });
 
   it('has no "Đã lưu trữ" filter any more', () => {
-    expect(CONTACTS_FILTERS).toEqual(['all', 'priority', 'kh', 'npp']); // 'priority' added in story 099
+    expect(CONTACTS_FILTERS).toEqual(['all', 'prioA', 'prioB', 'prioC', 'kh', 'npp']); // priority levels added in stories 099–100
   });
 });
