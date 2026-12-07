@@ -10,6 +10,8 @@ import GROUP_SQL from '../../../supabase/migrations/20261109000000_group_activit
 import PERSONAL_SQL from '../../../supabase/migrations/20261118000000_personal_events.sql?raw';
 import SETTINGS_KEYS_SQL from '../../../supabase/migrations/20261127000000_personal_settings_keys.sql?raw';
 import XP_GOAL_SQL from '../../../supabase/migrations/20261127010000_xp_goal.sql?raw';
+import SETTINGS_FIX_SQL from '../../../supabase/migrations/20261207000000_settings_keys_onboarding_priority.sql?raw';
+import { PROGRESS_SETTINGS_KEYS } from '../../../src/data/progress-sync';
 
 const SUPABASE_STUB = `
 create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
@@ -105,6 +107,7 @@ beforeAll(async () => {
   await db.exec(PERSONAL_SQL);
   await db.exec(SETTINGS_KEYS_SQL);
   await db.exec(XP_GOAL_SQL);
+  await db.exec(SETTINGS_FIX_SQL);
   await db.exec('grant all on all tables in schema public to service_role;');
   const S = await provision(7, null, '2000007', 1); // sponsor (upline) of A
   A = await provision(2, S, '2000002', 7);
@@ -257,6 +260,11 @@ describe('check constraints', () => {
     ['xpGoal', { xpGoal: { xp: 50, from: '2026-11-28' } }],
   ])('accepts settings_changed carrying %s', async (_k, payload) => {
     await add(2, 'settings_changed', payload);
+  });
+
+  // Bug 2026-12-07: every synced settings key must be accepted, or one such row blocks every later push and the pull.
+  it.each(PROGRESS_SETTINGS_KEYS.map((k) => [k]))('accepts settings_changed carrying the synced key %s', async (k) => {
+    await add(2, 'settings_changed', { [k]: 'x' });
   });
 
   it('accepts lesson_completed', async () => {

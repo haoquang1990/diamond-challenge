@@ -159,11 +159,16 @@ export const STRINGS = {
   peopleEmptyBody: 'Hãy thêm người đầu tiên bạn quen. Bắt đầu bằng một cái tên, thế là đủ.',
   filterAll: 'Tất cả',
   filterKh: 'Khách hàng',
-  filterPriority: 'Ưu tiên',
-  emptyPriorityBody: 'Mở một người và bấm ☆ cạnh tên để đưa họ lên đầu danh sách.',
-  priorityOn: 'Ưu tiên',
-  priorityAdd: 'Đánh dấu ưu tiên',
-  priorityRemove: 'Bỏ ưu tiên',
+  filterPriority: (level: string) => `Ưu tiên ${level}`,
+  emptyPriorityBody: 'Mở một người và chọn mức ưu tiên A, B hoặc C để xếp thứ tự liên hệ.',
+  priorityLabel: 'Ưu tiên',
+  priorityLevelAria: (level: string) => `Ưu tiên ${level}`,
+  birthdayLabel: 'Ngày sinh',
+  birthdayPlaceholder: 'Vd. 10/12/1985',
+  birthdayYearHint: 'Gõ liền số, tự thêm dấu /. Không nhớ năm thì chỉ gõ ngày/tháng.',
+  birthdayInvalid: 'Ngày sinh không hợp lệ.',
+  birthdayToday: 'Sinh nhật hôm nay',
+  birthdayCardTitle: 'Sinh nhật sắp tới',
   filterNpp: 'NPP',
   filterArchived: 'Đã lưu trữ',
   filterBarLabel: 'Lọc danh bạ',
@@ -198,7 +203,7 @@ export const STRINGS = {
   phoneBadLength: 'Số điện thoại cần từ 6 đến 15 chữ số.',
   phoneBadVn: 'Số di động Việt Nam có 9 số sau +84, bắt đầu bằng 3, 5, 7, 8 hoặc 9 (vd. 912 345 678).',
   createAccountLoginPreview: 'Tài khoản đăng nhập',
-  amwayCodeLabel: 'Mã số Amway (không bắt buộc)',
+  amwayCodeLabel: 'Mã số Amway',
   amwayCodePlaceholder: 'Vd. 1234567',
   groupPageTitle: 'Nhóm',
   groupInviteAny: '🔔 Có lời mời mới',
@@ -335,7 +340,7 @@ export const STRINGS = {
   groupNeverActive: 'Chưa hoạt động lần nào',
   sponsorCancelTitle: 'Huỷ bảo trợ',
   sponsorCancelBody: 'Dùng khi NPP bị huỷ, ví dụ vì không hoạt động. Nhãn NPP sẽ bỏ, XP đã nhận vẫn giữ, sau này bảo trợ lại được.',
-  sponsorCancelNoteLabel: 'Lý do (không bắt buộc)',
+  sponsorCancelNoteLabel: 'Lý do',
   sponsorCancelConfirm: 'Huỷ bảo trợ',
   sponsorCancelKeep: 'Giữ bảo trợ',
   sponsorCancelDone: 'Đã huỷ bảo trợ.',
@@ -475,7 +480,7 @@ export const STRINGS = {
   personAddedXp: 'Đã thêm người',
   personSaveError: 'Không lưu được. Thử lại nhé.',
   personInfoSectionTitle: 'Thông tin',
-  activityNoteLabel: 'Ghi chú (không bắt buộc)',
+  activityNoteLabel: 'Ghi chú',
   activityDateTimeLabel: 'Ngày giờ',
   activityConfirm: 'Xác nhận',
   activityCancel: 'Huỷ',
@@ -1350,4 +1355,25 @@ export function cheerSendLabel(xp: number | null): string {
 /** Story 098: the character counter of the cheer text shows only in the last 40 characters. */
 export function cheerCounterVisible(length: number, max: number): boolean {
   return length >= max - 40;
+}
+
+/** Story 100: "10/12/1985" or "10/12". */
+export function birthdayDate(b: { readonly day: number; readonly month: number; readonly year: number | null }): string {
+  const dm = `${String(b.day).padStart(2, '0')}/${String(b.month).padStart(2, '0')}`;
+  return b.year === null ? dm : `${dm}/${b.year}`;
+}
+
+/** Story 100: how far away a birthday is: "hôm nay", "ngày mai", "còn 3 ngày". */
+export function birthdayCountdown(days: number): string {
+  return days === 0 ? 'hôm nay' : days === 1 ? 'ngày mai' : `còn ${days} ngày`;
+}
+
+const WEEKDAYS = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+
+/** Story 100: Hôm nay card row: "Hôm nay", "Ngày mai", "Thứ Năm 10/12 · còn 3 ngày". */
+export function birthdayWhen(days: number, date: Date): string {
+  if (days === 0) return 'Hôm nay';
+  if (days === 1) return 'Ngày mai';
+  const dm = `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}`;
+  return `${WEEKDAYS[date.getDay()] ?? ''} ${dm} · ${birthdayCountdown(days)}`;
 }

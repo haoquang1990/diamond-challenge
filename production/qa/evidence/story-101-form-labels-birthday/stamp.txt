@@ -1,0 +1,4 @@
+Reviewed-Content-Hash: src/domain/birthday.ts 723776f682f92c654615863427d845d3af4d6b8a
+Reviewed-Content-Hash: src/ui/screens/person-form.tsx 37d0e0abfc83c113227f18ad733e4686b814c41b
+Reviewed-Content-Hash: src/ui/strings.ts 6e32dcab967baec19bff1e6b94a54e205a8ef406
+Reviewed-Content-Hash: src/ui/styles.css df92fadb0350744485c94361cf465b376507b67c

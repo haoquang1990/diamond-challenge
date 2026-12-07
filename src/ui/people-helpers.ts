@@ -85,12 +85,21 @@ export function listUnassignedActivities(
 }
 
 /** Filter chips of the Làm tab (person list). */
-export type ContactsFilter = 'all' | 'priority' | 'kh' | 'npp';
+export type ContactsFilter = 'all' | 'prioA' | 'prioB' | 'prioC' | 'kh' | 'npp';
+
+/** Stories 099–100: my priority levels, most urgent first. */
+export type PriorityLevel = 'A' | 'B' | 'C';
+
+/** The levels in order. */
+export const PRIORITY_LEVELS: readonly PriorityLevel[] = ['A', 'B', 'C'];
+
+/** Filter of each level. */
+export const PRIORITY_FILTER: Readonly<Record<PriorityLevel, ContactsFilter>> = { A: 'prioA', B: 'prioB', C: 'prioC' };
 
 /** Chip order in the UI; the first is the default. */
-export const CONTACTS_FILTERS: readonly ContactsFilter[] = ['all', 'priority', 'kh', 'npp'];
+export const CONTACTS_FILTERS: readonly ContactsFilter[] = ['all', 'prioA', 'prioB', 'prioC', 'kh', 'npp'];
 
-const NO_PRIORITY: ReadonlySet<string> = new Set();
+const NO_PRIORITY: ReadonlyMap<string, PriorityLevel> = new Map();
 
 /**
  * People shown under one filter chip (no separate lists, one source).
@@ -98,14 +107,18 @@ const NO_PRIORITY: ReadonlySet<string> = new Set();
  * - kh: label KH, longest without contact first.
  * - npp: label NPP, newest NPP first.
  */
-export function filterContacts(people: readonly Person[], filter: ContactsFilter, priority: ReadonlySet<string> = NO_PRIORITY): Person[] {
+export function filterContacts(people: readonly Person[], filter: ContactsFilter, priority: ReadonlyMap<string, PriorityLevel> = NO_PRIORITY): Person[] {
   const newestFirst = (list: readonly Person[]): Person[] => [...list].reverse();
   switch (filter) {
     case 'all':
       return newestFirst(people.filter((p) => !p.archived));
-    case 'priority':
-      // Story 099: my ★ contacts.
-      return newestFirst(people.filter((p) => !p.archived && priority.has(p.personId)));
+    case 'prioA':
+    case 'prioB':
+    case 'prioC': {
+      // Story 100: my contacts of one priority level.
+      const level = filter.slice(4) as PriorityLevel;
+      return newestFirst(people.filter((p) => !p.archived && priority.get(p.personId) === level));
+    }
     case 'kh':
       return sortCustomersByLastContact(people.filter((p) => !p.archived && p.label === 'KH'));
     case 'npp':
@@ -140,10 +153,12 @@ export function searchPeopleByName(people: readonly Person[], query: string): Pe
 }
 
 /** Number of people under each filter chip. */
-export function countContacts(people: readonly Person[], priority: ReadonlySet<string> = NO_PRIORITY): Record<ContactsFilter, number> {
+export function countContacts(people: readonly Person[], priority: ReadonlyMap<string, PriorityLevel> = NO_PRIORITY): Record<ContactsFilter, number> {
   return {
     all: filterContacts(people, 'all').length,
-    priority: filterContacts(people, 'priority', priority).length,
+    prioA: filterContacts(people, 'prioA', priority).length,
+    prioB: filterContacts(people, 'prioB', priority).length,
+    prioC: filterContacts(people, 'prioC', priority).length,
     kh: filterContacts(people, 'kh').length,
     npp: filterContacts(people, 'npp').length,
   };
@@ -741,40 +756,50 @@ export function parsePickedPhone(raw: string, codes: readonly { readonly code: s
 }
 
 /**
- * Story 099: my ★ contacts — the latest `settings_changed { priorityPerson: { personId, on } }`
- * of each person, mine only (`others` = my household's other members), undone ones skipped. Pure.
+ * Stories 099–100: my priority level of each contact — the latest `settings_changed
+ * { priorityPerson: { personId, level } }` of each person (a story-099 `{ on: true }` star reads
+ * as A, `{ on: false }` as none), mine only (`others` = my household's other members), undone
+ * ones skipped. Pure.
  */
-export function readPriorityPeople(events: readonly LogEvent[], others: ReadonlySet<string>): Set<string> {
+export function readPriorityLevels(events: readonly LogEvent[], others: ReadonlySet<string>): Map<string, PriorityLevel> {
   const undone = new Set<string>();
   for (const e of events) if (typeof e.payload.compensates === 'string') undone.add(e.payload.compensates);
-  const on = new Set<string>();
+  const levels = new Map<string, PriorityLevel>();
   for (const e of events) {
     if (e.type !== 'settings_changed' || undone.has(e.id) || others.has(e.userId)) continue;
-    const v = e.payload.priorityPerson as { personId?: unknown; on?: unknown } | undefined;
-    if (v === undefined || typeof v.personId !== 'string' || typeof v.on !== 'boolean') continue;
-    if (v.on) on.add(v.personId);
-    else on.delete(v.personId);
+    const v = e.payload.priorityPerson as { personId?: unknown; on?: unknown; level?: unknown } | undefined;
+    if (v === undefined || typeof v.personId !== 'string') continue;
+    const level = 'level' in v ? v.level : v.on === true ? 'A' : v.on === false ? null : undefined;
+    if (level === null) levels.delete(v.personId);
+    else if (PRIORITY_LEVELS.includes(level as PriorityLevel)) levels.set(v.personId, level as PriorityLevel);
   }
-  return on;
+  return levels;
 }
 
-/** Story 099: the setting that stars (or unstars) a contact for me. Pure. */
-export function buildPriorityChange(personId: string, on: boolean): { readonly type: 'settings_changed'; readonly payload: { readonly priorityPerson: { readonly personId: string; readonly on: boolean } } } {
-  return { type: 'settings_changed', payload: { priorityPerson: { personId, on } } };
+/** Story 100: the setting that gives a contact my level (null: no level). Pure. */
+export function buildPriorityChange(
+  personId: string,
+  level: PriorityLevel | null,
+): { readonly type: 'settings_changed'; readonly payload: { readonly priorityPerson: { readonly personId: string; readonly level: PriorityLevel | null } } } {
+  return { type: 'settings_changed', payload: { priorityPerson: { personId, level } } };
 }
 
-/** Story 099: my ★ contacts first, each group keeping its order. Pure. */
-export function pinPriority<T extends { readonly personId: string }>(list: readonly T[], priority: ReadonlySet<string>): T[] {
-  return [...list.filter((p) => priority.has(p.personId)), ...list.filter((p) => !priority.has(p.personId))];
+/** Story 100: A, then B, then C, then the rest, each group keeping its order. Pure. */
+export function pinPriority<T extends { readonly personId: string }>(list: readonly T[], priority: ReadonlyMap<string, PriorityLevel>): T[] {
+  const rank = (p: T) => {
+    const level = priority.get(p.personId);
+    return level === undefined ? PRIORITY_LEVELS.length : PRIORITY_LEVELS.indexOf(level);
+  };
+  return list.map((p, i) => ({ p, i, r: rank(p) })).sort((a, b) => a.r - b.r || a.i - b.i).map((x) => x.p);
 }
 
 /**
  * Story 099: what a new contact needs besides `person_added` — Phụ trách when it is not only me
- * (needs my co-member; without one nothing is written) and my ★. Pure.
+ * (needs my co-member; without one nothing is written) and my priority level. Pure.
  */
-export function newPersonExtras(personId: string, choice: { readonly owner: OwnerChoice; readonly priority: boolean }, ids: { readonly meId: string; readonly spouseId: string } | null): NewEvent[] {
+export function newPersonExtras(personId: string, choice: { readonly owner: OwnerChoice; readonly priority: PriorityLevel | null }, ids: { readonly meId: string; readonly spouseId: string } | null): NewEvent[] {
   const out: NewEvent[] = [];
   if (choice.owner !== 'me' && ids !== null) out.push(buildOwnerChange(personId, choice.owner, ids.meId, ids.spouseId));
-  if (choice.priority) out.push(buildPriorityChange(personId, true));
+  if (choice.priority !== null) out.push(buildPriorityChange(personId, choice.priority));
   return out;
 }

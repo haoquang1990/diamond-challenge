@@ -1453,8 +1453,27 @@ body.dialog-open { overflow: hidden; }
 .cheer-pick .cheer-pick__option { padding: 8px 12px; font-size: 0.95rem; }
 .cheer-pick__send { white-space: nowrap; }
 
-/* Story 099: ★ priority contacts. */
-.priority-star { flex: none; color: #ffc800; font-size: 1.05rem; line-height: 1; }
-.person-detail__star svg { fill: none; }
-.person-detail__star--on svg { fill: #ffc800; stroke: #e6a800; }
-.add-star { align-self: flex-start; }
+/* Stories 099–100: my priority level A/B/C, and birthdays. */
+.priority-badge { flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 7px; font-size: 0.8rem; font-weight: 800; line-height: 1; }
+.priority-badge--A { background: #ffdfe0; color: #d42020; }
+.priority-badge--B { background: #fff1c2; color: #8a6500; }
+.priority-badge--C { background: #ececec; color: #5f5f5f; }
+.sort-option__name .priority-badge { margin-right: 8px; vertical-align: middle; }
+.priority-field__label { font-weight: 800; color: var(--color-muted); }
+.priority-field__options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 6px; }
+.priority-field--inline { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+.priority-field--inline .priority-field__options { flex: 1; margin-top: 0; }
+.priority-option { min-height: 44px; padding: 6px 0; border: 2px solid var(--color-border); border-bottom-width: 4px; border-radius: 12px; background: var(--color-surface); color: var(--color-muted); font: inherit; font-size: 1.05rem; font-weight: 800; cursor: pointer; }
+.priority-option--on.priority-option--A { border-color: #ea2b2b; background: #ffdfe0; color: #d42020; }
+.priority-option--on.priority-option--B { border-color: #e6a800; background: #fff1c2; color: #8a6500; }
+.priority-option--on.priority-option--C { border-color: #9a9a9a; background: #ececec; color: #4b4b4b; }
+.required-mark { color: #ea2b2b; }
+.birthday-field__hint { display: block; margin: 4px 0 0; font-size: 0.8rem; color: var(--color-muted); }
+.person-detail__birthday { margin: 6px 0 0; font-weight: 700; color: var(--color-text, #4b4b4b); }
+.birthday-cake { flex: none; line-height: 1; }
+.birthday-card__list { list-style: none; margin: 0; padding: 0; }
+.birthday-card__list li + li { border-top: 1px solid var(--color-border); }
+.birthday-card__row { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 0; border: 0; background: none; font: inherit; text-align: left; color: inherit; cursor: pointer; }
+.birthday-card__name { font-weight: 800; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.birthday-card__when { flex: none; color: var(--color-muted); font-weight: 700; font-size: 0.85rem; }
+.birthday-card__when--today { color: #d42020; }

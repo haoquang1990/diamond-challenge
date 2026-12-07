@@ -39,7 +39,7 @@ describe('filterContacts', () => {
     expect(filterContacts(PEOPLE, 'npp').map((p) => p.personId)).toEqual(['4', '2']);
   });
   it('counts match the lists', () => {
-    expect(countContacts(PEOPLE)).toEqual({ all: 5, priority: 0, kh: 2, npp: 2 });
+    expect(countContacts(PEOPLE)).toEqual({ all: 5, prioA: 0, prioB: 0, prioC: 0, kh: 2, npp: 2 });
   });
 });
 

@@ -4,6 +4,9 @@ import gameConfig from '../../config/game-config.json';
 import type { EventStore } from '../../data/event-store';
 import { computeProgress, otherMemberIds, readXpGoal } from '../../domain/progress';
 import { OnboardingCard } from './onboarding-card';
+import { localDate, upcomingBirthdays } from '../../domain/birthday';
+import { derivePeople } from '../../domain/people';
+import { PEOPLE_CONFIG } from '../people-config';
 import type { Progress, ProgressConfig } from '../../domain/progress';
 import type { StageDef } from '../../domain/stages';
 import { nextReminderAt, parseReminderConfig, readReminderSettings, reminderMissing, shouldShowReminder } from '../../domain/reminders';
@@ -17,6 +20,7 @@ import type { LessonStage, NextLessonSuggestion } from '../../domain/lesson-stag
 import { LOADED_LESSONS, LOADED_STAGES } from '../lesson-content';
 import {
   STRINGS,
+  birthdayWhen,
   cheerFromLabel,
   keepStreakLabel,
   reminderMessage,
@@ -50,6 +54,8 @@ export interface TodayScreenProps {
   readonly onOpenSettings?: () => void;
   /** Story 067: the "Làm" button of today's goal opens the Làm tab. */
   readonly onOpenWork?: () => void;
+  /** Story 100: opens one contact in Làm (a birthday row). */
+  readonly onOpenPerson?: (personId: string) => void;
   /** An unseen cheer from the sponsor household (story 028); the card is shown only when set. */
   readonly cheer?: { readonly message: string; readonly senderName?: string | null } | null;
   /** Closes the cheer card for good. */
@@ -82,7 +88,14 @@ export interface TodayScreenProps {
 type ScreenState =
   | { readonly kind: 'loading' }
   | { readonly kind: 'error' }
-  | { readonly kind: 'ready'; readonly progress: Progress; readonly isNewUser: boolean; readonly stageName: string | null; readonly reminder: ReminderSettings; readonly reminderDue: boolean; readonly next: NextLessonSuggestion; readonly goalChange: string | null };
+  | { readonly kind: 'ready'; readonly progress: Progress; readonly isNewUser: boolean; readonly stageName: string | null; readonly reminder: ReminderSettings; readonly reminderDue: boolean; readonly next: NextLessonSuggestion; readonly goalChange: string | null; readonly birthdays: readonly BirthdayRow[] };
+
+/** Story 100: one row of "Sinh nhật sắp tới". */
+interface BirthdayRow {
+  readonly personId: string;
+  readonly name: string;
+  readonly days: number;
+}
 
 const NO_MEMBERS: ReadonlySet<string> = new Set();
 const DEFAULT_CONFIG: ProgressConfig = { dailyXpGoal: gameConfig.dailyXpGoal };
@@ -120,6 +133,7 @@ export function TodayScreen({
   timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone,
   onOpenSettings,
   onOpenWork,
+  onOpenPerson,
   reminderConfig = DEFAULT_REMINDER_CONFIG,
   notificationPermission = DEFAULT_PERMISSION,
   memberIds = NO_MEMBERS,
@@ -159,6 +173,8 @@ export function TodayScreen({
             const g = readXpGoal(events, now(), config, timeZone, others);
             return g.next === null ? null : goalTomorrowLabel(g.today, g.next.goal);
           })(),
+          // Story 100: contacts' birthdays today and in the next days.
+          birthdays: upcomingBirthdays(derivePeople(events, PEOPLE_CONFIG), localDate(now()), gameConfig.birthdays.remindDays).map((b) => ({ personId: b.person.personId, name: b.person.name, days: b.days })),
         });
       })
       .catch((error: unknown) => {
@@ -263,6 +279,8 @@ export function TodayScreen({
           </button>
         </div>
       )}
+
+      {state.kind === 'ready' && state.birthdays.length > 0 && <BirthdayCard rows={state.birthdays} today={now()} {...(onOpenPerson === undefined ? {} : { onOpen: onOpenPerson })} />}
 
       {/* Story 089: the welcome line now opens "Bắt đầu với Diamond" (below the goal card). */}
 
@@ -418,5 +436,38 @@ function BellIcon() {
     <svg className="bell-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
       <path d="M12 2a6 6 0 0 0-6 6v4l-2 4h16l-2-4V8a6 6 0 0 0-6-6zm-2.5 16a2.5 2.5 0 0 0 5 0z" />
     </svg>
+  );
+}
+
+/** Story 100: "Sinh nhật sắp tới" — contacts whose birthday is today or within the next days; a row opens the contact. */
+function BirthdayCard({ rows, today, onOpen }: { readonly rows: readonly BirthdayRow[]; readonly today: Date; readonly onOpen?: (personId: string) => void }) {
+  return (
+    <section className="card birthday-card" aria-labelledby="birthday-title">
+      <h2 id="birthday-title" className="card__title">
+        <span aria-hidden="true">🎂</span> {STRINGS.birthdayCardTitle}
+      </h2>
+      <ul className="birthday-card__list">
+        {rows.map((r) => {
+          const when = birthdayWhen(r.days, new Date(today.getFullYear(), today.getMonth(), today.getDate() + r.days));
+          const body = (
+            <>
+              <span className="birthday-card__name">{r.name}</span>
+              <span className={r.days === 0 ? 'birthday-card__when birthday-card__when--today' : 'birthday-card__when'}>{when}</span>
+            </>
+          );
+          return (
+            <li key={r.personId}>
+              {onOpen === undefined ? (
+                <div className="birthday-card__row">{body}</div>
+              ) : (
+                <button type="button" className="birthday-card__row" onClick={() => onOpen(r.personId)}>
+                  {body}
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }

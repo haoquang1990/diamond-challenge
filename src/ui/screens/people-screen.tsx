@@ -4,6 +4,8 @@ import type { HouseholdMember } from '../../data/contact-sync';
 import type { EventStore, LogEvent } from '../../data/event-store';
 import { otherMemberIds } from '../../domain/progress';
 import { pendingDuplicates } from '../../domain/duplicates';
+import { daysUntilBirthday, localDate } from '../../domain/birthday';
+import type { PersonBirthday } from '../../domain/birthday';
 import { deriveActivityOwners, derivePeople } from '../../domain/people';
 import type { Person, PersonPhone } from '../../domain/people';
 import { ACTIVITY_TYPES } from '../activity-types';
@@ -20,7 +22,9 @@ import {
   sortContacts,
   newPersonExtras,
   pinPriority,
-  readPriorityPeople,
+  readPriorityLevels,
+  PRIORITY_FILTER,
+  PRIORITY_LEVELS,
   duplicateCodeNames,
   filterContacts,
   findDuplicateCodes,
@@ -35,10 +39,10 @@ import {
   ownerChoice,
   readOwnerFilter,
 } from '../people-helpers';
-import type { ContactSort, ContactsFilter, OwnerChoice, OwnerFilter } from '../people-helpers';
+import type { ContactSort, ContactsFilter, OwnerChoice, OwnerFilter, PriorityLevel } from '../people-helpers';
 import { STRINGS, contactDaysAria, contactSortAria, duplicateCodeWarning, duplicatesEntryLabel, f1RowAria, filterChipLabel, shortDateLabel, xpLabel } from '../strings';
 import { useBackHandler } from '../use-back';
-import { AddPersonForm, Dialog, LabelBadge, PersonDetail } from './person-form';
+import { AddPersonForm, Dialog, LabelBadge, PersonDetail, PriorityBadge } from './person-form';
 import type { HouseholdProgress } from '../group-helpers';
 
 /** Props for {@link PeopleScreen}. */
@@ -152,8 +156,9 @@ export function PeopleScreen({ eventStore, activityTypes = ACTIVITY_TYPES, initi
 
   const { events } = load;
   const others = otherMemberIds(events, memberIds);
-  // Story 099: my ★ contacts (my own setting, synced with my account).
-  const priority = readPriorityPeople(events, others);
+  // Stories 099–100: my priority level A/B/C of each contact (my own setting, synced with my account).
+  const priority = readPriorityLevels(events, others);
+  const today = localDate(new Date());
   const allPeople = derivePeople(events, PEOPLE_CONFIG);
   const people = allPeople.filter((p) => !p.archived);
   // Story 066 "Phụ trách": only with exactly one co-member whose id and mine are known.
@@ -180,7 +185,7 @@ export function PeopleScreen({ eventStore, activityTypes = ACTIVITY_TYPES, initi
         linkedAccount={opened.linkedUserId == null ? null : (linkedAccountFor?.(opened.linkedUserId) ?? null)}
         {...(owner === undefined ? {} : { owner: { ...owner, current: ownerChoice(opened, ownerOthers) } })}
         newCode={codeChangeFor(opened, codeChanges)}
-        priority={priority.has(opened.personId)}
+        priority={priority.get(opened.personId) ?? null}
         onChanged={reload}
         onBack={() => setOpenId(null)}
       />
@@ -190,7 +195,7 @@ export function PeopleScreen({ eventStore, activityTypes = ACTIVITY_TYPES, initi
   const addOpen = showAdd ?? people.length === 0;
   const addNameType = activityTypes.find((t) => t.id === ADD_NAME_ACTIVITY_ID);
 
-  async function addPerson(name: string, note: string, phone: PersonPhone | null, amwayCode: string | null, extras: { readonly owner: OwnerChoice; readonly priority: boolean }): Promise<void> {
+  async function addPerson(name: string, note: string, phone: PersonPhone | null, amwayCode: string | null, extras: { readonly owner: OwnerChoice; readonly priority: PriorityLevel | null; readonly birthday: PersonBirthday | null }): Promise<void> {
     setError(null);
     const personId = crypto.randomUUID();
     await eventStore.append({
@@ -200,9 +205,10 @@ export function PeopleScreen({ eventStore, activityTypes = ACTIVITY_TYPES, initi
         name,
         ...(note === '' ? {} : { note }), ...(phone === null ? {} : { phone }),
         ...(amwayCode === null ? {} : { amwayCode }),
+        ...(extras.birthday === null ? {} : { birthday: extras.birthday }),
       },
     });
-    // Story 099: Phụ trách and my ★ chosen while adding.
+    // Stories 099–100: Phụ trách and my priority level chosen while adding.
     for (const extra of newPersonExtras(personId, extras, owner === undefined ? null : { meId: owner.meId, spouseId: owner.spouseId })) await eventStore.append(extra);
     if (addNameType !== undefined) {
       try {
@@ -261,13 +267,17 @@ export function PeopleScreen({ eventStore, activityTypes = ACTIVITY_TYPES, initi
   const shown = searchPeopleByName(inFilter, query);
   const filterNames: Record<ContactsFilter, string> = {
     all: STRINGS.filterAll,
-    priority: STRINGS.filterPriority,
+    prioA: STRINGS.filterPriority('A'),
+    prioB: STRINGS.filterPriority('B'),
+    prioC: STRINGS.filterPriority('C'),
     kh: STRINGS.filterKh,
     npp: STRINGS.filterNpp,
   };
   const emptyText: Record<ContactsFilter, { title: string; body: string }> = {
     all: { title: STRINGS.emptyAllTitle, body: STRINGS.peopleEmptyBody },
-    priority: { title: STRINGS.filterPriority, body: STRINGS.emptyPriorityBody },
+    prioA: { title: STRINGS.filterPriority('A'), body: STRINGS.emptyPriorityBody },
+    prioB: { title: STRINGS.filterPriority('B'), body: STRINGS.emptyPriorityBody },
+    prioC: { title: STRINGS.filterPriority('C'), body: STRINGS.emptyPriorityBody },
     kh: { title: STRINGS.filterKh, body: STRINGS.emptyKhBody },
     npp: { title: STRINGS.filterNpp, body: STRINGS.emptyNppBody },
   };
@@ -384,11 +394,7 @@ export function PeopleScreen({ eventStore, activityTypes = ACTIVITY_TYPES, initi
                 <button type="button" className={f === filter ? 'sort-option sort-option--on' : 'sort-option'} aria-pressed={f === filter} onClick={() => { setFilter(f); setFilterOpen(false); }}>
                   <span className="sort-option__text">
                     <span className="sort-option__name">
-                      {f === 'priority' && (
-                        <span className="priority-star" aria-hidden="true">
-                          ★{' '}
-                        </span>
-                      )}
+                      {PRIORITY_LEVELS.map((lv) => PRIORITY_FILTER[lv] === f && <PriorityBadge key={lv} level={lv} decorative />)}
                       {filterNames[f]}
                     </span>
                   </span>
@@ -464,17 +470,19 @@ export function PeopleScreen({ eventStore, activityTypes = ACTIVITY_TYPES, initi
                   <span className="person-row__main">
                     {(() => {
                       // Story 064: orange dot = my spouse added it, purple = both of us had it before the merge.
-                      // Story 099: ★ after the name for my priority contacts.
+                      // Story 100: my level A/B/C and 🎂 on the birthday after the name.
                       const dot = addedByDot(person, ownerOthers);
-                      const star = priority.has(person.personId);
-                      return dot === null && !star ? (
+                      const level = priority.get(person.personId);
+                      const cake = person.birthday != null && daysUntilBirthday(person.birthday, today) === 0;
+                      return dot === null && level === undefined && !cake ? (
                         <span className="person-row__name">{person.name}</span>
                       ) : (
                         <span className="person-row__name-line">
                           <span className="person-row__name">{person.name}</span>
-                          {star && (
-                            <span className="priority-star" role="img" aria-label={STRINGS.priorityOn}>
-                              ★
+                          {level !== undefined && <PriorityBadge level={level} />}
+                          {cake && (
+                            <span className="birthday-cake" role="img" aria-label={STRINGS.birthdayToday}>
+                              🎂
                             </span>
                           )}
                           {dot !== null && <span className={`added-dot added-dot--${dot}`} role="img" aria-label={STRINGS.addedByDot[dot]} />}
