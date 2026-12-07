@@ -110,3 +110,24 @@ export function upcomingBirthdays<T extends { readonly archived: boolean; readon
 export function localDate(now: Date): LocalDate {
   return { year: now.getFullYear(), month: now.getMonth() + 1, day: now.getDate() };
 }
+
+/** Story 101: the one-box birthday as typed: digits only (at most 8) with the slashes added, "10/12/1985". */
+export function formatBirthdayTyping(raw: string): string {
+  const d = raw.replace(/\D/g, '').slice(0, 8);
+  return d.slice(0, 2) + (d.length > 2 ? `/${d.slice(2, 4)}` : '') + (d.length > 4 ? `/${d.slice(4)}` : '');
+}
+
+/** Story 101: reads the one-box birthday: "dd/mm" or "dd/mm/yyyy" (empty: none). */
+export function parseBirthdayText(text: string, currentYear: number): BirthdayValidation {
+  const d = text.replace(/\D/g, '');
+  if (d === '') return { ok: true, birthday: null };
+  if (d.length !== 4 && d.length !== 8) return { ok: false };
+  return validateBirthdayInput(d.slice(0, 2), d.slice(2, 4), d.slice(4), currentYear);
+}
+
+/** Story 101: a saved birthday as the box shows it, "05/09/1990" or "10/12"; '' for none. */
+export function birthdayText(b: PersonBirthday | null): string {
+  if (b === null) return '';
+  const dm = `${String(b.day).padStart(2, '0')}/${String(b.month).padStart(2, '0')}`;
+  return b.year === null ? dm : `${dm}/${b.year}`;
+}

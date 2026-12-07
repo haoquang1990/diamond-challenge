@@ -1,7 +1,7 @@
 /** Story 100: a contact's birthday (day, month, optional year), shared in the household, and the upcoming ones. */
 import { describe, expect, it } from 'vitest';
 import type { LogEvent } from '../../../src/data/event-store';
-import { daysUntilBirthday, upcomingBirthdays, validateBirthdayInput } from '../../../src/domain/birthday';
+import { birthdayText, daysUntilBirthday, formatBirthdayTyping, parseBirthdayText, upcomingBirthdays, validateBirthdayInput } from '../../../src/domain/birthday';
 import { derivePeople } from '../../../src/domain/people';
 import { PEOPLE_CONFIG } from '../../../src/ui/people-config';
 
@@ -58,5 +58,29 @@ describe('birthday on a contact', () => {
   it('comes from the merged contact when the kept one has none', () => {
     const events = [ev('person_added', { personId: 'a', name: 'A' }), ev('person_added', { personId: 'b', name: 'A', birthday: { day: 3, month: 4, year: null } }), ev('person_merged', { keepId: 'a', mergedId: 'b' })];
     expect(derivePeople(events, PEOPLE_CONFIG)[0]?.birthday).toEqual({ day: 3, month: 4, year: null });
+  });
+});
+
+// Story 101: one box — digits typed in a row get the slashes; day/month alone or with the year.
+describe('birthday in one box', () => {
+  it('adds the slashes while typing and drops anything else', () => {
+    expect(formatBirthdayTyping('1')).toBe('1');
+    expect(formatBirthdayTyping('10')).toBe('10');
+    expect(formatBirthdayTyping('101')).toBe('10/1');
+    expect(formatBirthdayTyping('1012')).toBe('10/12');
+    expect(formatBirthdayTyping('10121985')).toBe('10/12/1985');
+    expect(formatBirthdayTyping('10/12/19855')).toBe('10/12/1985');
+    expect(formatBirthdayTyping('10-12 x')).toBe('10/12');
+  });
+  it('reads day/month or day/month/year, empty as none, and refuses the rest', () => {
+    expect(parseBirthdayText('10/12', 2026)).toEqual({ ok: true, birthday: { day: 10, month: 12, year: null } });
+    expect(parseBirthdayText('05/09/1990', 2026)).toEqual({ ok: true, birthday: { day: 5, month: 9, year: 1990 } });
+    expect(parseBirthdayText(' ', 2026)).toEqual({ ok: true, birthday: null });
+    for (const t of ['1', '10/1', '10/12/19', '31/02', '29/02/2023']) expect(parseBirthdayText(t, 2026)).toEqual({ ok: false });
+  });
+  it('shows a saved birthday back in the box', () => {
+    expect(birthdayText({ day: 5, month: 9, year: 1990 })).toBe('05/09/1990');
+    expect(birthdayText({ day: 10, month: 12, year: null })).toBe('10/12');
+    expect(birthdayText(null)).toBe('');
   });
 });

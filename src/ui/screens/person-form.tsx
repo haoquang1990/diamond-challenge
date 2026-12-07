@@ -19,7 +19,7 @@ import type { PeopleConfig, Person, PersonPhone, PersonTaskDef } from '../../dom
 import { CONTACT_STALE_DAYS, COUNTRY_CODES, NOTE_AUTOSAVE_MS, PEOPLE_CONFIG, PERSON_TASKS } from '../people-config';
 import { ADD_NAME_ID, PRIORITY_LEVELS, activityInstant, buildPriorityChange, composeActivityNote, parsePickedPhone, contactLinks, shouldSuggestContact, buildNoteChangeEvent, buildOwnerChange, buildPersonHistory, personAddedAt, calendarDaysSince, countDoneTasks, createNoteAutosave, duplicateCodeNames, findDuplicateCodes, findPeopleWithCode, accountPhoneDiffers, formatPhone, phoneProblemText, splitE164, summarizeHistory, summaryCounts, toLocalInputValue } from '../people-helpers';
 import type { ContactTap, HistoryEntry, NoteAutosave, NoteSaveState, OwnerChoice, PriorityLevel } from '../people-helpers';
-import { daysUntilBirthday, localDate, validateBirthdayInput } from '../../domain/birthday';
+import { birthdayText, daysUntilBirthday, formatBirthdayTyping, localDate, parseBirthdayText } from '../../domain/birthday';
 import type { PersonBirthday } from '../../domain/birthday';
 import { useBackHandler } from '../use-back';
 import { LESSON_ICONS } from '../lesson-icons';
@@ -587,7 +587,7 @@ export function AddPersonForm({ people, onSubmit, compact = false, spouseName }:
   // Stories 099–100: the same choices as editing a contact, plus the birthday and my priority level.
   const [ownerSel, setOwnerSel] = useState<OwnerChoice>('me');
   const [level, setLevel] = useState<PriorityLevel | null>(null);
-  const [bday, setBday] = useState<BirthdayBoxes>(NO_BIRTHDAY);
+  const [bday, setBday] = useState('');
   const [bdayError, setBdayError] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const [country, setCountry] = useState(DEFAULT_COUNTRY);
@@ -616,7 +616,7 @@ export function AddPersonForm({ people, onSubmit, compact = false, spouseName }:
       setCodeError(STRINGS.amwayCodeInvalid);
       return;
     }
-    const birthday = validateBirthdayInput(bday.day, bday.month, bday.year, new Date().getFullYear());
+    const birthday = parseBirthdayText(bday, new Date().getFullYear());
     if (!birthday.ok) {
       setBdayError(STRINGS.birthdayInvalid);
       return;
@@ -630,7 +630,7 @@ export function AddPersonForm({ people, onSubmit, compact = false, spouseName }:
       setName('');
       setOwnerSel('me');
       setLevel(null);
-      setBday(NO_BIRTHDAY);
+      setBday('');
       setCode('');
       setNote('');
       setNumber('');
@@ -653,8 +653,12 @@ export function AddPersonForm({ people, onSubmit, compact = false, spouseName }:
       noValidate
     >
       <label className="note">
-        <span className="note__label">{STRINGS.personNameLabel}</span>
+        <span className="note__label">
+          {STRINGS.personNameLabel}
+          <RequiredMark />
+        </span>
         <input
+          aria-required="true"
           className="note__input"
           type="text"
           value={name}
@@ -718,7 +722,7 @@ export function AddPersonForm({ people, onSubmit, compact = false, spouseName }:
           </div>
         </div>
       )}
-      <PriorityPicker value={level} onChange={setLevel} disabled={busy} label={STRINGS.priorityLabelOptional} />
+      <PriorityPicker value={level} onChange={setLevel} disabled={busy} label={STRINGS.priorityLabel} />
       {!compact && (
         <label className="note">
           <span className="note__label">{STRINGS.noteLabel}</span>
@@ -809,7 +813,7 @@ export function PersonDetail({ eventStore, person, people, events, activityTypes
   const [phoneError, setPhoneError] = useState<string | null>(null);
   const [code, setCode] = useState(person.amwayCode ?? '');
   const [codeError, setCodeError] = useState<string | null>(null);
-  const [bday, setBday] = useState<BirthdayBoxes>(() => birthdayBoxes(person.birthday ?? null));
+  const [bday, setBday] = useState(() => birthdayText(person.birthday ?? null));
   const [bdayError, setBdayError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const setPriority = async (level: PriorityLevel | null) => {
@@ -836,8 +840,7 @@ export function PersonDetail({ eventStore, person, people, events, activityTypes
   const typedKey = number.trim() === '' ? '' : phoneKey({ country, number: number.replace(/\s+/g, '') });
   const savedKey = (person.phone?.number ?? '') === '' ? '' : phoneKey({ country: savedCountry, number: person.phone?.number ?? '' });
   const ownerChanged = owner !== undefined && ownerSel !== owner.current;
-  const savedBday = birthdayBoxes(person.birthday ?? null);
-  const bdayChanged = bday.day.trim() !== savedBday.day || bday.month.trim() !== savedBday.month || bday.year.trim() !== savedBday.year;
+  const bdayChanged = bday !== birthdayText(person.birthday ?? null);
   const dirty = bdayChanged || ownerChanged || name !== person.name || typedKey !== savedKey || (typedKey === '' && country !== savedCountry) || code !== (person.amwayCode ?? '');
   const duplicate = name.trim() !== '' && findDuplicateNames(people, name, person.personId).duplicate;
   const sameCode = findDuplicateCodes(people).get(person.personId);
@@ -895,7 +898,7 @@ export function PersonDetail({ eventStore, person, people, events, activityTypes
     setNumber(tidyNationalNumber(person.phone?.country ?? DEFAULT_COUNTRY, person.phone?.number ?? ''));
     setCode(person.amwayCode ?? '');
     setOwnerSel(owner?.current ?? 'me');
-    setBday(birthdayBoxes(person.birthday ?? null));
+    setBday(birthdayText(person.birthday ?? null));
     setBdayError(null);
     setError(null);
     setPhoneError(null);
@@ -936,7 +939,7 @@ export function PersonDetail({ eventStore, person, people, events, activityTypes
         return;
       }
       setCodeError(null);
-      const birthday = validateBirthdayInput(bday.day, bday.month, bday.year, new Date().getFullYear());
+      const birthday = parseBirthdayText(bday, new Date().getFullYear());
       if (!birthday.ok) {
         setBdayError(STRINGS.birthdayInvalid);
         return;
@@ -1325,8 +1328,12 @@ export function PersonDetail({ eventStore, person, people, events, activityTypes
         <Dialog title={STRINGS.personEditTitle} onClose={() => setEditOpen(false)}>
           <div id="person-edit-form" className="person-form">
             <label className="note">
-              <span className="note__label">{STRINGS.personNameLabel}</span>
+              <span className="note__label">
+                {STRINGS.personNameLabel}
+                <RequiredMark />
+              </span>
               <input
+                aria-required="true"
                 className="note__input"
                 type="text"
                 value={name}
@@ -1539,55 +1546,39 @@ export function PersonDetail({ eventStore, person, people, events, activityTypes
   );
 }
 
-/** KH / NPP badge. */
-/** Story 100: the three birthday boxes as typed. */
-interface BirthdayBoxes {
-  readonly day: string;
-  readonly month: string;
-  readonly year: string;
-}
-
-const NO_BIRTHDAY: BirthdayBoxes = { day: '', month: '', year: '' };
-
-function birthdayBoxes(b: PersonBirthday | null): BirthdayBoxes {
-  return b === null ? NO_BIRTHDAY : { day: String(b.day), month: String(b.month), year: b.year === null ? '' : String(b.year) };
-}
-
-/** Story 100: Ngày / Tháng / Năm boxes (numeric keyboard), the year optional. */
-function BirthdayInput({ value, onChange, disabled, error }: { readonly value: BirthdayBoxes; readonly onChange: (v: BirthdayBoxes) => void; readonly disabled: boolean; readonly error: string | null }) {
-  const labelId = useId();
-  const box = (key: keyof BirthdayBoxes, placeholder: string, max: number) => (
-    <input
-      className="note__input"
-      type="text"
-      inputMode="numeric"
-      maxLength={max}
-      value={value[key]}
-      placeholder={placeholder}
-      aria-label={placeholder}
-      onChange={(e) => onChange({ ...value, [key]: e.target.value.replace(/\D/g, '') })}
-      disabled={disabled}
-      autoComplete="off"
-    />
-  );
+/** Story 101: the birthday in one box — digits typed in a row get the slashes, the year optional. */
+function BirthdayInput({ value, onChange, disabled, error }: { readonly value: string; readonly onChange: (v: string) => void; readonly disabled: boolean; readonly error: string | null }) {
   return (
-    <div className="note birthday-field" role="group" aria-labelledby={labelId}>
-      <span id={labelId} className="note__label">
-        {STRINGS.birthdayLabel}
-      </span>
-      <div className="birthday-field__boxes">
-        {box('day', STRINGS.birthdayDay, 2)}
-        {box('month', STRINGS.birthdayMonth, 2)}
-        {box('year', STRINGS.birthdayYear, 4)}
-      </div>
+    <label className="note birthday-field">
+      <span className="note__label">{STRINGS.birthdayLabel}</span>
+      <input
+        className="note__input"
+        type="text"
+        inputMode="numeric"
+        value={value}
+        placeholder={STRINGS.birthdayPlaceholder}
+        onChange={(e) => onChange(formatBirthdayTyping(e.target.value))}
+        disabled={disabled}
+        autoComplete="off"
+        aria-invalid={error !== null}
+      />
       {error !== null ? (
-        <p className="message message--error" role="alert">
+        <span className="message message--error" role="alert">
           {error}
-        </p>
+        </span>
       ) : (
-        <p className="birthday-field__hint">{STRINGS.birthdayYearHint}</p>
+        <span className="birthday-field__hint">{STRINGS.birthdayYearHint}</span>
       )}
-    </div>
+    </label>
+  );
+}
+
+/** Story 101: the red * after the label of a required field. */
+function RequiredMark() {
+  return (
+    <span className="required-mark" aria-hidden="true">
+      {' '}*
+    </span>
   );
 }
 
@@ -1628,6 +1619,7 @@ export function PriorityBadge({ level, decorative = false }: { readonly level: P
   );
 }
 
+/** KH / NPP badge. */
 export function LabelBadge({ label }: { readonly label: 'KH' | 'NPP' }) {
   return <span className={label === 'KH' ? 'badge badge--kh' : 'badge badge--npp'}>{label === 'KH' ? STRINGS.labelKh : STRINGS.labelNpp}</span>;
 }

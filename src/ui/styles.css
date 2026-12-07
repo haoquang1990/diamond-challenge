@@ -1467,9 +1467,8 @@ body.dialog-open { overflow: hidden; }
 .priority-option--on.priority-option--A { border-color: #ea2b2b; background: #ffdfe0; color: #d42020; }
 .priority-option--on.priority-option--B { border-color: #e6a800; background: #fff1c2; color: #8a6500; }
 .priority-option--on.priority-option--C { border-color: #9a9a9a; background: #ececec; color: #4b4b4b; }
-.birthday-field__boxes { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 8px; }
-.birthday-field__boxes .note__input { min-width: 0; }
-.birthday-field__hint { margin: 4px 0 0; font-size: 0.8rem; color: var(--color-muted); }
+.required-mark { color: #ea2b2b; }
+.birthday-field__hint { display: block; margin: 4px 0 0; font-size: 0.8rem; color: var(--color-muted); }
 .person-detail__birthday { margin: 6px 0 0; font-weight: 700; color: var(--color-text, #4b4b4b); }
 .birthday-cake { flex: none; line-height: 1; }
 .birthday-card__list { list-style: none; margin: 0; padding: 0; }
